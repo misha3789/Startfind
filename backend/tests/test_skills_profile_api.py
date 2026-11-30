@@ -175,3 +175,114 @@ def test_delete_me_cascades_related_data_and_is_repeatable(client, login, sessio
     assert count(session, Skill) == 1
     assert client.delete("/me", headers=headers).status_code == 204
     assert count(session, User) == 0
+
+
+def test_skills_search_treats_sql_wildcards_as_literal(client, session):
+    add_skills(
+        session,
+        ("C++_QA", "Тестирование"),
+        ("CXXQA", "Тестирование"),
+        ("Path\\\\Tools", "Разработка"),
+    )
+
+    underscore = client.get("/skills", params={"query": "++_"})
+    assert underscore.status_code == 200
+    assert [item["name"] for item in underscore.json()] == ["C++_QA"]
+
+    backslash = client.get("/skills", params={"query": "Path\\\\"})
+    assert backslash.status_code == 200
+    assert [item["name"] for item in backslash.json()] == ["Path\\\\Tools"]
+
+
+def test_skills_search_trims_query_and_returns_empty_for_no_match(client, session):
+    add_skills(session, ("Python", "Разработка"))
+    trimmed = client.get("/skills", params={"query": "  Pyt  "})
+    assert trimmed.status_code == 200
+    assert [item["name"] for item in trimmed.json()] == ["Python"]
+
+    missing = client.get("/skills", params={"query": "Unknown"})
+    assert missing.status_code == 200
+    assert missing.json() == []
+
+
+def test_skill_names_are_unique_ignoring_case(session):
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+
+    add_skills(session, ("Python", "Разработка"))
+    session.add(Skill(name="python", direction="Разработка"))
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+    assert count(session, Skill) == 1
+
+
+def test_profile_accepts_every_contract_level_and_zero_hours(client, login, session):
+    skill = add_skills(session, ("Python", "Разработка"))[0]
+    headers = specialist(client, login)
+
+    for level in ("basic", "confident", "advanced"):
+        body = profile_body([skill], hours_per_week=0, skills=[{"skill_id": skill.id, "level": level}])
+        response = client.put("/me/profile", json=body, headers=headers)
+        assert response.status_code == 200
+        assert response.json() == body
+
+
+def test_profile_rejects_negative_hours_and_empty_required_fields(client, login, session):
+    skill = add_skills(session, ("Python", "Разработка"))[0]
+    headers = specialist(client, login)
+    valid = profile_body([skill])
+
+    for invalid in (
+        {**valid, "hours_per_week": -1},
+        {**valid, "direction": ""},
+        {**valid, "skills": []},
+    ):
+        response = client.put("/me/profile", json=invalid, headers=headers)
+        assert response.status_code == 422
+        assert response.json()["code"] == "VAL_REQUIRED_FIELDS"
+
+
+def test_profile_rejects_duplicate_skill_ids_without_changing_saved_profile(client, login, session):
+    python, figma = add_skills(
+        session,
+        ("Python", "Разработка"),
+        ("Figma", "Дизайн"),
+    )
+    headers = specialist(client, login)
+    original = profile_body([python])
+    assert client.put("/me/profile", json=original, headers=headers).status_code == 200
+
+    duplicate = profile_body(
+        [python],
+        direction="Дизайн",
+        skills=[
+            {"skill_id": figma.id, "level": "advanced"},
+            {"skill_id": figma.id, "level": "basic"},
+        ],
+    )
+    response = client.put("/me/profile", json=duplicate, headers=headers)
+    assert response.status_code == 422
+    assert client.get("/me/profile", headers=headers).json() == original
+
+
+def test_login_role_profile_read_integration(client, specialist_with_profile):
+    headers = specialist_with_profile["headers"]
+
+    me = client.get("/me", headers=headers)
+    profile = client.get("/me/profile", headers=headers)
+
+    assert me.status_code == 200
+    assert me.json()["roles"] == ["specialist"]
+    assert profile.status_code == 200
+    assert profile.json() == specialist_with_profile["body"]
+
+
+def test_deleted_account_profile_is_not_readable(client, specialist_with_profile):
+    headers = specialist_with_profile["headers"]
+    assert client.delete("/me", headers=headers).status_code == 204
+
+    response = client.get("/me/profile", headers=headers)
+    assert response.status_code == 403
+    assert response.json()["code"] == "ACCESS_ROLE_REQUIRED"
+
