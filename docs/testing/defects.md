@@ -8,4 +8,4 @@
 | Д-02 | В тестах отсутствовал `app.access` (CI красный на PR #4) | `app/access.py` | high | тестировщик | исправлен (8e9eb4d) |
 | Д-03 | `clean_install_check.sh` и `stand_checklist.sh` с CRLF не запускались | `backend/scripts` | low | тестировщик | исправлен |
 | Д-04 | Пароль PostgreSQL скрыт в `str(engine.url)`, тесты не подключались | `conftest.py` | med | тестировщик | исправлен |
-| Д-05 | Неизвестный маршрут отвечает `{"detail":"Not Found"}`, а не форматом каталога | `app/main.py`, `errors.py` | low | архитектор | открыт |
+| Д-05 | Неизвестный маршрут отвечает `{"detail":"Not Found"}`, а не единым форматом ошибок | `app/api/not_found.py` | low | архитектор | исправлен; регрессионный тест `test_not_found.py` |
