@@ -114,6 +114,7 @@ def login(client):
         return headers
     return _login
 
+
 @pytest.fixture()
 def specialist_with_profile(client, login, session):
     """Вход → роль специалиста → заполненный профиль для интеграционных тестов."""
