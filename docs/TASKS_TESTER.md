@@ -1,15 +1,15 @@
 # Тестировщик — Безруков М. А.: статус на 30.11.2026
 
-Рабочая ветка: `misha`. Все изменения этого этапа внесены только в неё; `main` не изменялась.
+Рабочая ветка: `misha`. Текущие изменения направлены в [Draft PR #8](https://github.com/misha3789/Startfind/pull/8), слияние в `main` не выполнялось.
 
-## Сделано / подтверждено в ветке
+## Сделано / подтверждено
 
 | Задача | Как и где |
 |---|---|
 | Шаблоны Issue/PR, CODEOWNERS, CONTRIBUTING, TEAM, README, ai-usage, .mailmap | `.github/`, `docs/`, `.mailmap` |
 | Критерии приёмки Must-задач и шаблон тест-кейса | `docs/testing/acceptance-criteria.md` |
 | FastAPI, `/health`, конфигурация и обработчики ошибок | `backend/app/main.py`, `config.py`, `errors.py`; тесты каркаса |
-| CI: ruff + pytest + PostgreSQL 16 | `.github/workflows/ci.yml`; запуск CI для текущих изменений пока не подтверждён |
+| CI: ruff + pytest + PostgreSQL 16 | [CI run #50](https://github.com/misha3789/Startfind/actions/runs/46454100219): ruff — passed; pytest — 182 passed, 8 skipped, 1 warning |
 | Тесты моделей и контрактов | `test_schema_matches_er.py`, `test_db_constraints.py`, `test_data_contract.py` |
 | Приёмка этапа 1: Definition of Done и static review | `docs/testing/definition-of-done.md`, `docs/testing/static-review.md` |
 | Вход, роли и безопасность | `backend/app/access.py`, `backend/app/api/auth.py`, `test_auth_roles.py`, `test_security_access.py` |
@@ -18,20 +18,28 @@
 | Фикстура специалиста с профилем | `backend/tests/conftest.py::specialist_with_profile` |
 | Удаление и повторный DELETE | `test_skills_profile_api.py::test_delete_me_cascades_related_data_and_is_repeatable`; проверка потери роли после удаления |
 | Сквозной вход → роль → профиль → чтение | `test_login_role_profile_read_integration` |
-| Д-05: единый формат 404 | `backend/app/api/not_found.py`, `backend/tests/test_not_found.py`; реестр дефектов обновлён |
-| Защита main | Проверено через GitHub: защита включена, обязательная проверка `tests`, enforcement для non-admins |
+| Д-01…Д-05 | Исторические Issues [#9](https://github.com/misha3789/Startfind/issues/9)–[#13](https://github.com/misha3789/Startfind/issues/13), закрыты; метки `defect` и `sev-*` |
+| Д-05: единый формат 404 | `backend/app/api/not_found.py`, `backend/tests/test_not_found.py` |
+| Защита main | Включена; обязательная проверка `tests`, enforcement для non-admins |
+
+## Регрессия и приёмка
+
+Протокол: [`docs/testing/regression-2026-11-30.md`](testing/regression-2026-11-30.md).
+
+- Автоматическая backend-регрессия имеющихся API прошла CI на PostgreSQL 16.
+- Приёмка доступной части этапов 2–3 подтверждена тестами и CI.
+- Полная приёмка этапа 3 пока не подтверждена: отсутствуют project API и интеграционные сценарии проектов.
+- Реальный smoke на стенде не выполнен: нужны `STAND_URL` и, для входа, `SMOKE_INIT_DATA`.
 
 ## Осталось / заблокировано
 
 | Задача | Статус / зависимость |
 |---|---|
-| Issues по Д-01…Д-05 | Реестр есть; отдельные GitHub Issues ещё не созданы |
-| CI для изменений ветки `misha` | Нужен PR в `main` или разрешённый запуск workflow; тесты здесь не объявляются зелёными без фактического прогона |
-| Smoke на реальном стенде | Нужны `STAND_URL` и при необходимости `SMOKE_INIT_DATA` от менеджера |
-| Регресс и приёмка этапа 3 | После подтверждённого CI и доступности стенда |
-| Проекты: ИС-11–17, FR-06, ИС-13/34 | В ветке нет API проектов; сначала нужна реализация архитектора |
-| Frozen time ИС-15–17 и `seed_demo.py` | Зависят от реализации проектного API и правил активности |
-| Регресс этапов 2–4 и приёмка этапа 4 | После API проектов, тестов и стенда |
+| Issues по дефектам | Исторические карточки Д-01…Д-05 созданы и закрыты: #9–#13 |
+| Реальный smoke стенда | Нужен адрес и доступы менеджера |
+| Проекты: ИС-11–17, FR-06, ИС-13/34 | В текущей ветке нет project API; требуется реализация архитектора |
+| Frozen time ИС-15–17 и `seed_demo.py` | Зависят от project API и согласованных правил активности |
+| Регресс и приёмка этапа 4 | Требуются project workflows и доступный стенд |
 
 ## Примечание по контракту
 
