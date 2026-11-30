@@ -283,6 +283,6 @@ def test_deleted_account_profile_is_not_readable(client, specialist_with_profile
     assert client.delete("/me", headers=headers).status_code == 204
 
     response = client.get("/me/profile", headers=headers)
-    assert response.status_code == 200
-    assert response.json()["roles"] == []
+    assert response.status_code == 403
+    assert response.json()["code"] == "ACCESS_ROLE_REQUIRED"
 
