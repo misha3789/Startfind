@@ -113,3 +113,39 @@ def login(client):
         assert client.post("/auth/telegram", headers=headers).status_code == 200
         return headers
     return _login
+
+@pytest.fixture()
+def specialist_with_profile(client, login, session):
+    """Вход → роль специалиста → заполненный профиль для интеграционных тестов."""
+    from sqlalchemy import select
+
+    from app.models import Skill, SpecialistProfile, User
+
+    headers = login(1001, "Миша")
+    role_response = client.post("/me/roles", json={"role": "specialist"}, headers=headers)
+    assert role_response.status_code == 200
+    assert role_response.json()["roles"] == ["specialist"]
+
+    skill = Skill(name="Python", direction="Разработка")
+    session.add(skill)
+    session.commit()
+
+    body = {
+        "direction": "Разработка",
+        "skills": [{"skill_id": skill.id, "level": "confident"}],
+        "hours_per_week": 0,
+        "portfolio": "https://example.com/portfolio",
+    }
+    profile_response = client.put("/me/profile", json=body, headers=headers)
+    assert profile_response.status_code == 200
+    assert profile_response.json() == body
+
+    user = session.scalar(select(User).where(User.telegram_id == 1001))
+    profile = session.scalar(select(SpecialistProfile).where(SpecialistProfile.user_id == user.id))
+    return {
+        "headers": headers,
+        "user": user,
+        "profile": profile,
+        "skill": skill,
+        "body": body,
+    }
