@@ -16,6 +16,7 @@ from scripts.seed_demo import (
     DEMO_DIRECTIONS,
     DEMO_NAME_PREFIX,
     DEMO_PROJECTS,
+    DEMO_TELEGRAM_ID_END,
     DEMO_TELEGRAM_ID_START,
     PROFILE_HOURS,
     SKILL_LEVELS,
@@ -71,6 +72,15 @@ def test_seed_demo_creates_20_profiles_and_5_projects(session):
     users = list(session.scalars(select(User).order_by(User.telegram_id)))
     assert all(is_demo_user(user) for user in users)
     assert all(user.name.startswith(f"{DEMO_NAME_PREFIX} ") for user in users)
+    assert [user.telegram_id for user in users] == list(
+        range(DEMO_TELEGRAM_ID_START, DEMO_TELEGRAM_ID_END + 1)
+    )
+    for index, user in enumerate(users):
+        roles = set(
+            session.scalars(select(UserRole.role).where(UserRole.user_id == user.id))
+        )
+        expected_roles = {"specialist", "founder"} if index < 5 else {"specialist"}
+        assert roles == expected_roles
 
     profiles = list(session.scalars(select(SpecialistProfile)))
     assert {profile.direction for profile in profiles} == set(DEMO_DIRECTIONS)
@@ -78,6 +88,15 @@ def test_seed_demo_creates_20_profiles_and_5_projects(session):
     assert {item.level for item in session.scalars(select(SpecialistSkill))} == set(SKILL_LEVELS)
     assert any(profile.portfolio is None for profile in profiles)
     assert any(profile.portfolio is not None for profile in profiles)
+    for profile in profiles:
+        links = list(
+            session.scalars(
+                select(SpecialistSkill).where(SpecialistSkill.profile_id == profile.id)
+            )
+        )
+        assert len(links) == 2
+        profile_skills = [session.get(Skill, link.skill_id) for link in links]
+        assert all(skill.direction == profile.direction for skill in profile_skills)
 
     projects = list(session.scalars(select(Project)))
     assert all(project.title.startswith(f"{DEMO_NAME_PREFIX} ") for project in projects)
