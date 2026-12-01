@@ -15,6 +15,7 @@ from app.models import (
 from scripts.seed_demo import (
     DEMO_DIRECTIONS,
     DEMO_NAME_PREFIX,
+    DEMO_PROJECTS,
     DEMO_TELEGRAM_ID_START,
     PROFILE_HOURS,
     SKILL_LEVELS,
@@ -172,6 +173,12 @@ def test_demo_projects_have_roles_with_catalog_skills_and_founder_owners(session
 
     projects = list(session.scalars(select(Project)))
     users = {user.id: user for user in session.scalars(select(User))}
+    expected_role_directions = {
+        f"{DEMO_NAME_PREFIX} {project.title}": {
+            role.title: role.direction for role in project.roles
+        }
+        for project in DEMO_PROJECTS
+    }
     for project in projects:
         owner = users[project.owner_id]
         owner_roles = set(
@@ -190,4 +197,121 @@ def test_demo_projects_have_roles_with_catalog_skills_and_founder_owners(session
             )
             assert len(links) == 2
             assert all(link.required_level in SKILL_LEVELS for link in links)
-            assert all(session.get(Skill, link.skill_id) is not None for link in links)
+            linked_skills = [session.get(Skill, link.skill_id) for link in links]
+            assert all(skill is not None for skill in linked_skills)
+            assert {skill.direction for skill in linked_skills} == {
+                expected_role_directions[project.title][role.title]
+            }
+
+
+
+def test_seed_demo_refuses_project_owned_by_another_user_and_rolls_back(session):
+    add_catalog(session)
+    regular = User(
+        telegram_id=123456789,
+        name="Обычный пользователь",
+        status="active",
+    )
+    session.add(regular)
+    session.flush()
+    collision = Project(
+        owner_id=regular.id,
+        title=f"{DEMO_NAME_PREFIX} {DEMO_PROJECTS[0].title}",
+        description="Не менять",
+        stage="Черновик",
+        status="draft",
+        recruitment_status="draft",
+    )
+    session.add(collision)
+    session.commit()
+    collision_id = collision.id
+
+    with pytest.raises(SeedDemoError, match="принадлежит другому пользователю"):
+        seed_demo(session)
+
+    assert count(session, User) == 1
+    assert count(session, UserRole) == 0
+    assert count(session, SpecialistProfile) == 0
+    assert count(session, SpecialistSkill) == 0
+    assert count(session, Project) == 1
+    assert count(session, ProjectRole) == 0
+    assert count(session, RoleSkill) == 0
+    unchanged = session.get(Project, collision_id)
+    assert unchanged is not None
+    assert unchanged.owner_id == regular.id
+    assert unchanged.description == "Не менять"
+
+
+def test_seed_demo_rolls_back_partial_refresh_when_duplicate_role_is_found(session):
+    add_catalog(session)
+    seed_demo(session)
+
+    project_title = f"{DEMO_NAME_PREFIX} {DEMO_PROJECTS[0].title}"
+    project = session.scalar(select(Project).where(Project.title == project_title))
+    profile = session.scalar(
+        select(SpecialistProfile)
+        .join(User, SpecialistProfile.user_id == User.id)
+        .where(User.telegram_id == DEMO_TELEGRAM_ID_START)
+    )
+    assert project is not None and profile is not None
+
+    project.description = "Сохранённое пользовательское описание"
+    profile.hours_per_week = 7
+    session.add(
+        ProjectRole(
+            project_id=project.id,
+            title=DEMO_PROJECTS[0].roles[0].title,
+            tasks="Дублирующая запись",
+            hours_per_week=1,
+            status="open",
+        )
+    )
+    session.commit()
+    project_id = project.id
+    profile_id = profile.id
+
+    with pytest.raises(SeedDemoError, match="несколько ролей"):
+        seed_demo(session)
+
+    session.expire_all()
+    unchanged_project = session.get(Project, project_id)
+    unchanged_profile = session.get(SpecialistProfile, profile_id)
+    assert unchanged_project.description == "Сохранённое пользовательское описание"
+    assert unchanged_profile.hours_per_week == 7
+    assert count(session, User) == 20
+    assert count(session, SpecialistProfile) == 20
+    assert count(session, Project) == 5
+    assert count(session, ProjectRole) == 16
+
+
+def test_seed_demo_dry_run_does_not_refresh_existing_records(session):
+    add_catalog(session)
+    seed_demo(session)
+
+    user = session.scalar(
+        select(User).where(User.telegram_id == DEMO_TELEGRAM_ID_START)
+    )
+    profile = session.scalar(
+        select(SpecialistProfile).where(SpecialistProfile.user_id == user.id)
+    )
+    project = session.scalar(
+        select(Project).where(
+            Project.title == f"{DEMO_NAME_PREFIX} {DEMO_PROJECTS[0].title}"
+        )
+    )
+    profile.hours_per_week = 7
+    project.description = "Сохранить это значение"
+    session.commit()
+
+    result = seed_demo(session, dry_run=True)
+
+    assert result["users_updated"] == 20
+    assert result["profiles_updated"] == 20
+    assert result["projects_updated"] == 5
+    session.expire_all()
+    assert session.get(SpecialistProfile, profile.id).hours_per_week == 7
+    assert session.get(Project, project.id).description == "Сохранить это значение"
+    assert count(session, User) == 20
+    assert count(session, SpecialistProfile) == 20
+    assert count(session, Project) == 5
+    assert count(session, ProjectRole) == 15
