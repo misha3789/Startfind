@@ -10,7 +10,8 @@
 - [PR #20](https://github.com/misha3789/Startfind/pull/20) влит 01.12.2026 в 10:31 UTC; merge commit `7f33e16dc728778ba82bed709bc1a49f46757cdc`. В PR также нет опубликованных GitHub Reviews.
 - [CI run #62](https://github.com/misha3789/Startfind/actions/runs/46626458643) завершился успешно на PR #20; [CI run #66](https://github.com/misha3789/Startfind/actions/runs/46675799935) прошёл на предыдущем срезе ветки `misha`: 198 passed, 8 skipped, 2 xfailed, 1 warning; Ruff, миграции, frontend build и security jobs успешны.
 - [CI run #72](https://github.com/misha3789/Startfind/actions/runs/46679730133) выявил нестабильность существующего `test_is01_invalid_signature_gives_401`: тест заменял последние два символа подписи фиксированным `00`, что иногда совпадало с исходной подписью. Тест исправлен: теперь гарантированно меняется первый hex-символ HMAC.
-- [CI run #75](https://github.com/misha3789/Startfind/actions/runs/46680355111) прошёл после исправления подписи: 201 passed, 8 skipped, 2 xfailed, 1 warning; оба jobs успешны. После этого добавлены ещё две проверки seed (дублирующий проект и сохранность обычного проекта), а также отдельный CI job чистой установки через Docker Compose; их прогон на самом актуальном head ещё требуется.
+- [CI run #75](https://github.com/misha3789/Startfind/actions/runs/46680355111) прошёл после исправления подписи: 201 passed, 8 skipped, 2 xfailed, 1 warning; оба прежних jobs успешны.
+- [CI run #82](https://github.com/misha3789/Startfind/actions/runs/46681286523) подтвердил PostgreSQL tests, Ruff, Alembic и security; clean-install job поднял Docker Compose и получил `/health`, но backend pytest в минимальном образе упал на трёх offline-тестах, которым нужен системный `git`, отсутствующий в runtime image. Тесты теперь явно пропускаются только при отсутствии Git/Bash; нужен новый прогон.
 - Отсутствие опубликованных Reviews означает, что независимое ревью PR #8 и PR #20 не подтверждено. Успешный CI не заменяет ревью.
 
 ## Выполнено и находится в main
@@ -71,7 +72,8 @@ python -m scripts.seed_demo
 
 - Усилены тесты демо-seed: проверяются откат при конфликте чужого владельца, атомарный rollback после позднего конфликта ProjectRole и дубликата проекта, dry-run поверх уже существующих записей, сохранность обычных проектов, диапазон demo ID, точный набор ролей и соответствие направлений навыков.
 - Устранена флаки-логика негативного теста Telegram Init Data: теперь тест гарантированно портит подпись, а не случайным образом меняет последние два символа на уже существующее значение.
-- Усилен `clean_install_check.sh`: он принимает branch/tag и клонирует конкретный проверяемый ref; в CI добавлен отдельный `clean-install` job, который запускает свежий clone, Docker Compose, health-check, backend pytest и cleanup. Новый job ожидает проверки в актуальном run.
+- Усилен `clean_install_check.sh`: он принимает branch/tag и клонирует конкретный проверяемый ref; в CI добавлен отдельный `clean-install` job для fresh clone, Docker Compose, health-check, backend pytest и cleanup.
+- Три offline-теста `stand_checklist.sh` используют системные git/bash; они явно skip только если эти бинарники отсутствуют в минимальном runtime image. В обычном CI runner с git/bash они продолжают выполняться.
 - Уточнён срез черновика проектных тестов и устранена ссылка на старую рабочую ветку тестовой инфраструктуры.
 - Создана [матрица тестов ожидающих решений](testing/pending-decisions-test-matrix.md) для Issues #14–18: вопросы к владельцам, граничные значения и сценарии, которые можно превратить в исполняемые тесты сразу после согласования.
 - Ни одна из этих подготовительных работ не объявляет нерешённое требование утверждённым и не меняет продуктовый контракт.
