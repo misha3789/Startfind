@@ -14,13 +14,16 @@ else
   echo "[SKIP] сетевые проверки стенда: STAND_URL не задан"
 fi
 if git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  git -C "$REPO" ls-files | grep -E '(^|/)\.env$' >/dev/null && bad ".env попал в репозиторий" || ok ".env не отслеживается git"
+  git -C "$REPO" ls-files | grep -E '(^|/)\.env
+  OUT=$(mktemp); eval "$PG_DUMP_CMD" > "$OUT" 2>/dev/null; [ -s "$OUT" ] && ok "pg_dump создаёт непустой файл ($(wc -c <"$OUT") байт)" || bad "pg_dump не создал файл"; rm -f "$OUT"
+fi
+echo "ИТОГ: $([ $FAIL -eq 0 ] && echo ПРОЙДЕНО || echo ЕСТЬ ЗАМЕЧАНИЯ)"; exit $FAIL
+ >/dev/null && bad ".env попал в репозиторий" || ok ".env не отслеживается git"
   git -C "$REPO" check-ignore -q .env && ok ".env в .gitignore" || bad ".env не в .gitignore"
   git -C "$REPO" log -p --all -S"BOT_TOKEN=" --oneline 2>/dev/null | grep -E '^\+BOT_TOKEN=[0-9]+:' >/dev/null && bad "токен бота найден в истории git" || ok "токен бота не найден в истории git"
-fi
-if [ -f "$REPO/.env" ]; then
-  PERM=$(stat -c '%a' "$REPO/.env"); [[ "$PERM" =~ ^(600|640|400)$ ]] && ok "права на .env: $PERM" || bad "права на .env слишком широкие: $PERM (нужно 600)"
-fi
+  if [ -f "$REPO/.env" ]; then
+    PERM=$(stat -c '%a' "$REPO/.env"); [[ "$PERM" =~ ^(600|640|400)$ ]] && ok "права на .env: $PERM" || bad "права на .env слишком широкие: $PERM (нужно 600)"
+  fi
 else
   bad "REPO_DIR не является Git-репозиторием: $REPO"
 fi
