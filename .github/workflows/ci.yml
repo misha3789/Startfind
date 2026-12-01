@@ -45,11 +45,17 @@ jobs:
       - name: Static analysis (ruff)
         run: ruff check .
 
-      - name: Alembic migration round-trip
+      - name: Alembic migration round-trip (isolated database)
+        env:
+          DATABASE_URL: postgresql+psycopg://startfind:startfind@localhost:5432/startfind_migrations
+          PGPASSWORD: startfind
         run: |
+          dropdb -h localhost -U startfind --if-exists startfind_migrations
+          createdb -h localhost -U startfind startfind_migrations
           alembic upgrade head
           alembic downgrade base
           alembic upgrade head
+          dropdb -h localhost -U startfind startfind_migrations
 
       - name: Backend tests (PostgreSQL)
         run: pytest
