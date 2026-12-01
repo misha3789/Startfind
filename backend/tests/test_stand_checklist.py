@@ -19,8 +19,8 @@ def make_repo(path: Path) -> Path:
     git(path, "init", "--quiet")
     git(path, "config", "user.name", "Startfind QA")
     git(path, "config", "user.email", "qa@example.invalid")
-    (path / ".gitignore").write_text(".env\\n", encoding="utf-8")
-    (path / "README.md").write_text("test repository\\n", encoding="utf-8")
+    (path / ".gitignore").write_text(".env\n", encoding="utf-8")
+    (path / "README.md").write_text("test repository\n", encoding="utf-8")
     git(path, "add", ".gitignore", "README.md")
     git(path, "commit", "--quiet", "-m", "fixture")
     return path
@@ -45,7 +45,7 @@ def run_checklist(repo: Path) -> subprocess.CompletedProcess[str]:
 def test_stand_checklist_runs_local_checks_without_stand_url(tmp_path):
     repo = make_repo(tmp_path / "repo")
     env_file = repo / ".env"
-    env_file.write_text("BOT_TOKEN=placeholder-for-test\\n", encoding="utf-8")
+    env_file.write_text("BOT_TOKEN=placeholder-for-test\n", encoding="utf-8")
     env_file.chmod(0o600)
 
     result = run_checklist(repo)
@@ -60,7 +60,7 @@ def test_stand_checklist_runs_local_checks_without_stand_url(tmp_path):
 def test_stand_checklist_detects_tracked_env_file(tmp_path):
     repo = make_repo(tmp_path / "repo")
     env_file = repo / ".env"
-    env_file.write_text("BOT_TOKEN=placeholder-for-test\\n", encoding="utf-8")
+    env_file.write_text("BOT_TOKEN=placeholder-for-test\n", encoding="utf-8")
     env_file.chmod(0o600)
     git(repo, "add", "-f", ".env")
     git(repo, "commit", "--quiet", "-m", "bad fixture")
@@ -74,7 +74,7 @@ def test_stand_checklist_detects_tracked_env_file(tmp_path):
 def test_stand_checklist_detects_permissive_env_permissions(tmp_path):
     repo = make_repo(tmp_path / "repo")
     env_file = repo / ".env"
-    env_file.write_text("BOT_TOKEN=placeholder-for-test\\n", encoding="utf-8")
+    env_file.write_text("BOT_TOKEN=placeholder-for-test\n", encoding="utf-8")
     env_file.chmod(0o644)
 
     result = run_checklist(repo)
