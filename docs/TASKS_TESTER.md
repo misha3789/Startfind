@@ -1,78 +1,74 @@
-# Тестировщик — Безруков М. А.: статус на 01.12.2026
+# Тестировщик — статус на 01.12.2026
 
-Текущая рабочая ветка: `qa/tester-independent-2026-12-01`, создана от `misha` (базовый коммит `8166cd9`). Изменения предлагаются через отдельный Draft PR в `main`; прямых изменений `main` нет.
+**Основная ветка:** `main`, текущий известный коммит `7f33e16`.  
+**Рабочая ветка для нового набора:** `misha`, создана от `main`; изменения предлагаются отдельным Draft PR.  
+**Важно:** `main` защищена; прямые изменения в неё не вносятся.
 
-## Сделано / подтверждено
+## Состояние PR и CI
 
-| Задача | Как и где |
+- [PR #8](https://github.com/misha3789/Startfind/pull/8) влит в `main` 30.11.2026 в 16:23 UTC; merge commit `3117041290ac227cbd4243100a6c72bd4883bb24`. В PR нет опубликованных GitHub Reviews.
+- [PR #20](https://github.com/misha3789/Startfind/pull/20) влит 01.12.2026 в 10:31 UTC; merge commit `7f33e16dc728778ba82bed709bc1a49f46757cdc`. В PR также нет опубликованных GitHub Reviews.
+- [CI run #62](https://github.com/misha3789/Startfind/actions/runs/46626458643) завершился успешно на PR #20: Ruff, миграционный round-trip, backend pytest на PostgreSQL, frontend build, Bandit и pip-audit прошли.
+- Отсутствие опубликованных Reviews означает, что независимое ревью PR #8 и PR #20 не подтверждено. Успешный CI не заменяет ревью.
+
+## Выполнено и находится в main
+
+| Задача | Где |
 |---|---|
-| Шаблоны Issue/PR, CODEOWNERS, CONTRIBUTING, TEAM, README, ai-usage, .mailmap | `.github/`, `docs/`, `.mailmap` |
-| Критерии приёмки Must-задач и шаблон тест-кейса | `docs/testing/acceptance-criteria.md` |
-| FastAPI, `/health`, конфигурация и обработчики ошибок | `backend/app/main.py`, `config.py`, `errors.py` |
-| CI на PostgreSQL 16: ruff + pytest | [CI #56](https://github.com/misha3789/Startfind/actions/runs/46461259011) — success; подробный прогон перед слиянием [CI #55](https://github.com/misha3789/Startfind/actions/runs/46458097252): 182 passed, 8 skipped, 1 warning |
-| Тесты моделей и контрактов | `test_schema_matches_er.py`, `test_db_constraints.py`, `test_data_contract.py` |
-| Приёмка этапа 1: Definition of Done и static review | `docs/testing/definition-of-done.md`, `docs/testing/static-review.md` |
-| Вход, роли и безопасность | `backend/app/access.py`, `backend/app/api/auth.py`, `test_auth_roles.py`, `test_security_access.py` |
-| Справочник ИС-08/09 | `backend/tests/test_skills_profile_api.py`, `test_seed_skills.py`: поиск, лимит, направления, спецсимволы, регистр и уникальный индекс |
-| Профиль ИС-07/10/29 | `backend/tests/test_skills_profile_api.py`: часы 0 и отрицательное значение, обязательные поля, уровни, неизвестный и повторный навык, атомарность |
+| Шаблоны Issue/PR, CODEOWNERS, CONTRIBUTING, TEAM, README и журнал AI-использования | `.github/`, `docs/` |
+| Критерии приёмки и Definition of Done | `docs/testing/acceptance-criteria.md`, `docs/testing/definition-of-done.md` |
+| Backend: FastAPI, health-check, конфигурация и обработчики ошибок | `backend/app/` |
+| Вход Telegram, роли и общий контроль доступа | `backend/app/api/auth.py`, `backend/app/access.py` |
+| Тесты каталога навыков и профиля | `backend/tests/test_skills_profile_api.py`, `backend/tests/test_seed_skills.py` |
+| Удаление аккаунта и каскадные связи | `backend/tests/test_skills_profile_api.py` |
 | Фикстура специалиста с профилем | `backend/tests/conftest.py::specialist_with_profile` |
-| Удаление и повторный DELETE | `test_skills_profile_api.py::test_delete_me_cascades_related_data_and_is_repeatable`; проверка потери роли после удаления |
-| Сквозной вход → роль → профиль → чтение | `test_login_role_profile_read_integration` |
-| Д-01…Д-05 | Исторические Issues [#9](https://github.com/misha3789/Startfind/issues/9)–[#13](https://github.com/misha3789/Startfind/issues/13), закрыты |
-| Матрица Must → тест и черновые проектные кейсы | `docs/testing/must-test-matrix-2026-11-30.md`, `docs/testing/project-test-cases-draft.md` |
-| Защита main | Включена; ветка `main` защищена, обязательная проверка `tests` настроена |
+| Тестовые фабрики Project / ProjectRole / RoleSkill | `backend/tests/project_builders.py`, `backend/tests/test_project_builders.py` |
+| Усиленный CI и security scanning | `.github/workflows/ci.yml`; последний успешный run — #62 |
+| Локальная часть checklist стенда | `backend/scripts/stand_checklist.sh`, `backend/tests/test_stand_checklist.py` |
+| Issues по несогласованностям требований | Открытые Issues [#14](https://github.com/misha3789/Startfind/issues/14)–[#18](https://github.com/misha3789/Startfind/issues/18) |
 
-## PR #8 и приёмка этапа 3
+## Текущая работа в ветке misha
 
-- [PR #8](https://github.com/misha3789/Startfind/pull/8) влит в `main` 30.11.2026 в 16:23 UTC; merge commit `3117041290ac227cbd4243100a6c72bd4883bb24`.
-- В PR #8 нет опубликованных GitHub Reviews. Слияние состоялось без зафиксированного независимого ревью; это отклонение от Definition of Done, его нельзя задним числом считать выполненным.
-- CI после слияния: [run #56](https://github.com/misha3789/Startfind/actions/runs/46461259011) — success.
-- Формальная приёмка этапа 3 всё ещё требует независимого post-merge review и реального smoke стенда.
-- Реальный smoke не выполнен: нужны `STAND_URL` и, для входа, `SMOKE_INIT_DATA`.
-
-## Выполняется в текущей ветке
-
-| Задача | Результат |
+| Задача | Реализация |
 |---|---|
-| Актуализировать статус тестировщика и протокол регрессии после merge PR #8 | Документы обновлены в этой ветке |
-| Усилить CI | Добавлены сборка frontend и цикл Alembic `upgrade → downgrade base → upgrade` на PostgreSQL |
-| Подготовить Issues по несогласованностям требований | Созданы открытые Issues #14–#18 |
-| Подготовить тестовую инфраструктуру проекта | Добавлены фабрики Project / ProjectRole / RoleSkill, фикстура основателя и проверка фабрик; Project API тестами не имитируется |
+| `seed_demo.py`: 20 профилей и 5 проектов | `backend/scripts/seed_demo.py`: 20 пользователей со specialist-профилями, первые пять дополнительно founder; пять активных проектов с открытым набором и тремя ролями в каждом |
+| Разнообразие демоданных | Четыре направления из каталога, разные навыки и уровни `basic/confident/advanced`, часы 4–24, часть портфолио заполнена демо-ссылками, часть — `null` |
+| Маркировка и безопасная идемпотентность | Имя `[ДЕМО]`, зарезервированный отрицательный диапазон `telegram_id`; конфликт с записью без маркера останавливает транзакцию. Обновляются только записи этого диапазона и проекты с демо-названием, принадлежащие демо-владельцам |
+| Тесты демоданных | `backend/tests/test_seed_demo.py`: создание 20/5, идемпотентность, dry-run, конфликт ID, сохранность обычных пользователей, наличие каталога навыков и связи проектов/ролей/навыков |
+| Актуализация статуса и матрицы | Этот файл и `docs/testing/must-test-matrix-2026-11-30.md` |
 
-## Новые Issues
+### Запуск демоданных
 
-| Issue | Тема |
+Из каталога `backend`, при настроенных `BOT_TOKEN` и `DATABASE_URL`:
+
+```bash
+python -m scripts.seed_skills
+python -m scripts.seed_demo --dry-run
+python -m scripts.seed_demo
+```
+
+Первая команда нужна, если в целевой базе ещё нет каталога навыков. `--dry-run` выполняет те же проверки и формирует план изменений, но откатывает транзакцию. Обычный запуск создаёт или обновляет принадлежащие скрипту демозаписи. В проектной схеме пока нет `is_demo`; для перехода на это поле условие маркировки сосредоточено в функции `is_demo_user()` в `seed_demo.py`.
+
+**Статус текущей ветки:** ожидает CI и ревью; новые демоданные не добавляются в `main`, пока PR не будет одобрен и влит.
+
+## Открытые вопросы и блокировки
+
+| Issue / задача | Что требуется |
 |---|---|
-| [#14](https://github.com/misha3789/Startfind/issues/14) | Согласовать допустимый диапазон `hours_per_week` |
-| [#15](https://github.com/misha3789/Startfind/issues/15) | Определить формат и валидацию `portfolio` |
-| [#16](https://github.com/misha3789/Startfind/issues/16) | Пробельное значение `direction` проходит минимальную проверку длины |
-| [#17](https://github.com/misha3789/Startfind/issues/17) | Согласовать тематику проекта и число мест роли по FR-06 |
-| [#18](https://github.com/misha3789/Startfind/issues/18) | Расширить каталог навыков до размера из плана |
+| [#14](https://github.com/misha3789/Startfind/issues/14) — диапазон `hours_per_week` | Архитектор и менеджер утверждают min/max и допустимость 0; тестировщик проверяет границы после решения |
+| [#15](https://github.com/misha3789/Startfind/issues/15) — `portfolio` | Утвердить URL/текст, схемы, длину и nullable-семантику |
+| [#16](https://github.com/misha3789/Startfind/issues/16) — пробельное направление | Исправить API и определить правило допустимых направлений; ожидаемый xfail уже есть |
+| [#17](https://github.com/misha3789/Startfind/issues/17) — поля FR-06 | Согласовать тематику проекта, число мест роли и полный контракт карточки |
+| [#18](https://github.com/misha3789/Startfind/issues/18) — каталог навыков | Менеджер согласует и расширяет каталог до 10–15 навыков на направление; ожидаемый xfail уже есть |
+| Project API и интеграционные тесты | В `main` пока нет project router/endpoints; тестовые ORM-фабрики не заменяют HTTP API |
+| Frozen time ИС-15–17 | Нужны согласованная политика 13/14/15 дней и реальная точка времени в проектной логике |
+| Реальный smoke стенда | Нужны HTTPS `STAND_URL` и, для проверки авторизации, `SMOKE_INIT_DATA` |
+| Приёмка этапов 3–4 | Помимо CI нужны независимое ревью и проверка на реальном стенде |
 
-## Осталось / заблокировано
+## Известные ограничения
 
-| Задача | Статус / зависимость |
-|---|---|
-| Реальный smoke стенда | Нужен HTTPS-адрес, доступ менеджера и `STAND_URL`; для auth — `SMOKE_INIT_DATA` |
-| Проекты: ИС-11–17, FR-06, ИС-13/34 | В `main` нет Project API; интеграционные тесты запускаются после появления endpoint-ов |
-| Frozen time ИС-15–17 | Нужны согласованная политика 13/14/15 дней и точка времени в проектной логике; не добавлена фиктивная заглушка |
-| `seed_demo.py` | Нужны Project API/модели в окончательном виде и согласованная демо-маркировка |
-| Регресс и приёмка этапа 4 | Нужны project workflows и доступный стенд |
-
-## Примечание по контракту профиля
-
-Текущий контракт допускает минимум часов 0; уровни — `basic`, `confident`, `advanced`; `portfolio` допускает `null`. Противоречия по диапазону часов и URL вынесены в Issues #14–#15. До согласования решения поведение не меняем.
-
-
-## Автономные задачи тестировщика — 01.12.2026
-
-| Задача | Результат |
-|---|---|
-| Актуализировать Must → test matrix | Матрица обновлена по результатам CI #62; отдельно отмечены ограничения проектного блока, frontend/стенда и новые ожидаемые xfail |
-| Регрессия пробельного направления профиля | Добавлен ожидаемый xfail для Issue #16; тест ожидает 422 и `VAL_REQUIRED_FIELDS`, текущая реализация принимает только проверку `min_length=1` |
-| Проверка нормы каталога по направлениям | Добавлен ожидаемый xfail для Issue #18: 10–15 навыков на каждое из четырёх направлений; текущий CSV содержит 3 навыка на направление |
-| Дополнительные тесты `seed_skills.py` | Проверяются сохранение существующего направления при несовпадении CSV, предупреждение, BOM/пробелы, пустой CSV и ненулевой код при отсутствующем файле |
-| Локальная часть checklist стенда | `stand_checklist.sh` выполняет проверки Git/.env без `STAND_URL`; сетевые проверки явно пропускаются. Offline-тесты прошли в CI #62 |
-| Анализ безопасности | CI #62: Bandit и pip-audit завершились успешно |
-
-**CI:** [run #62](https://github.com/misha3789/Startfind/actions/runs/46626458643) — success: Ruff, Alembic round-trip, backend pytest, frontend build, Bandit и pip-audit прошли.\n\n**Важно:** два ожидаемых xfail отображаются как известные незакрытые дефекты/требования, а не как пройденные тесты. Полноценный smoke стенда по-прежнему требует доступных `STAND_URL` и `SMOKE_INIT_DATA`.
+- Текущий контракт профиля допускает `hours_per_week >= 0`; верхняя граница не согласована.
+- Уровни навыков: `basic`, `confident`, `advanced`.
+- `portfolio` допускает `null`; окончательные правила формата ещё не утверждены.
+- В контракте нет полей тематики проекта и числа мест роли. Не записывать их в `description` или другие поля без решения менеджера/архитектора.
+- Ожидаемые xfail по Issues #16 и #18 — известные незакрытые несоответствия, а не пройденные тесты.
