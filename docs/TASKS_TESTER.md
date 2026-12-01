@@ -10,9 +10,9 @@
 - [PR #20](https://github.com/misha3789/Startfind/pull/20) влит 01.12.2026 в 10:31 UTC; merge commit `7f33e16dc728778ba82bed709bc1a49f46757cdc`. В PR также нет опубликованных GitHub Reviews.
 - [CI run #62](https://github.com/misha3789/Startfind/actions/runs/46626458643) завершился успешно на PR #20; [CI run #66](https://github.com/misha3789/Startfind/actions/runs/46675799935) прошёл на предыдущем срезе ветки `misha`: 198 passed, 8 skipped, 2 xfailed, 1 warning; Ruff, миграции, frontend build и security jobs успешны.
 - [CI run #72](https://github.com/misha3789/Startfind/actions/runs/46679730133) выявил нестабильность существующего `test_is01_invalid_signature_gives_401`: тест заменял последние два символа подписи фиксированным `00`, что иногда совпадало с исходной подписью. Тест исправлен: теперь гарантированно меняется первый hex-символ HMAC.
-- [CI run #85](https://github.com/misha3789/Startfind/actions/runs/46681678102) успешно завершился на актуальном head ветки `misha`: 202 passed, 8 skipped, 2 xfailed, 1 warning; Ruff, Alembic round-trip, PostgreSQL pytest, frontend build, Bandit, pip-audit и clean-install job прошли.
-- Clean-install job клонировал проверяемую ветку, собрал Docker Compose, запустил PostgreSQL/backend, получил `/health` → `{"status":"ok"}`, выполнил backend pytest и очистил контейнеры/тома. Время — 41 секунда при допустимом пороге 900 секунд.
-- Промежуточный CI #82 выявил отсутствие системного Git внутри минимального backend-образа для трёх offline-тестов. Добавлен условный skip только когда Git/Bash действительно отсутствуют; run #85 подтвердил исправление.
+- [CI run #88](https://github.com/misha3789/Startfind/actions/runs/46682387181) успешно завершился на последнем кодовом head ветки `misha`: 202 passed, 8 skipped, 2 xfailed, 1 warning; Ruff, Alembic round-trip, PostgreSQL pytest, frontend build, Bandit, pip-audit и clean-install job прошли.
+- Clean-install job клонировал проверяемую ветку, собрал Docker Compose, запустил PostgreSQL/backend, получил `/health` → `{"status":"ok"}`, выполнил backend pytest и очистил контейнеры/тома. Время — 38 секунд при допустимом пороге 900 секунд.
+- Промежуточный CI #82 выявил отсутствие системного Git внутри минимального backend-образа для трёх offline-тестов. Добавлен условный skip только когда Git/Bash действительно отсутствуют; runs #85 и #88 подтвердили исправление.
 - Отсутствие опубликованных Reviews означает, что независимое ревью PR #8 и PR #20 не подтверждено. Успешный CI не заменяет ревью.
 
 ## Выполнено и находится в main
@@ -53,7 +53,7 @@ python -m scripts.seed_demo
 
 Первая команда нужна, если в целевой базе ещё нет каталога навыков. `--dry-run` выполняет те же проверки и формирует план изменений, но откатывает транзакцию. Обычный запуск создаёт или обновляет принадлежащие скрипту демозаписи. В проектной схеме пока нет `is_demo`; для перехода на это поле условие маркировки сосредоточено в функции `is_demo_user()` в `seed_demo.py`.
 
-**Статус текущей ветки:** [Draft PR #21](https://github.com/misha3789/Startfind/pull/21) ожидает независимого ревью. CI #66 успешно прошёл на предыдущем срезе; после него добавлены дополнительные rollback/dry-run/integrity-тесты и handoff-документы, поэтому результат CI нужно сверять с текущим head PR, а не считать run #66 проверкой этих новых тестов. Новые демоданные не добавляются в `main`, пока PR не будет одобрен и влит.
+**Статус текущей ветки:** [Draft PR #21](https://github.com/misha3789/Startfind/pull/21) остаётся открытым и ожидает независимого ревью. CI #88 подтвердил текущий набор кода: PostgreSQL tests, security и clean install успешны. Новые демоданные не добавляются в `main`, пока PR не будет одобрен и влит.
 
 ## Открытые вопросы и блокировки
 
@@ -65,7 +65,7 @@ python -m scripts.seed_demo
 | [#17](https://github.com/misha3789/Startfind/issues/17) — поля FR-06 | Согласовать тематику проекта, число мест роли, типы/ограничения и отображение; тест-кейсы и decision matrix подготовлены |
 | [#18](https://github.com/misha3789/Startfind/issues/18) — каталог навыков | Менеджер утверждает направления и список 10–15 навыков на направление; тест загрузки/идемпотентности и XFAIL по объёму уже есть |
 | Project API и интеграционные тесты | В `main` пока нет project router/endpoints; тестовые ORM-фабрики не заменяют HTTP API |
-| Frozen time ИС-15–17 | Нужны согласованная политика 13/14/15 дней и реальная точка времени в проектной логике |
+| Frozen time ИС-15–17 | Нужны политика 13/14/15 дней, основа времени, точная граница и целевое состояние проекта; сценарии TIME-01…TIME-12 уже подготовлены в `testing/pending-decisions-test-matrix.md`; для исполнения нужен Project API/clock dependency |
 | Реальный smoke стенда | Нужны HTTPS `STAND_URL` и, для проверки авторизации, `SMOKE_INIT_DATA` |
 | Приёмка этапов 3–4 | Помимо CI нужны независимое ревью и проверка на реальном стенде |
 
@@ -76,7 +76,7 @@ python -m scripts.seed_demo
 - Усилен `clean_install_check.sh`: он принимает branch/tag и клонирует конкретный проверяемый ref; отдельный CI job clean-install успешно прошёл fresh clone, Docker Compose, health-check, backend pytest и cleanup.
 - Три offline-теста `stand_checklist.sh` используют системные git/bash; они явно skip только если эти бинарники отсутствуют в минимальном runtime image. В обычном CI runner с git/bash они продолжают выполняться; это подтверждено общим CI run #85.
 - Уточнён срез черновика проектных тестов и устранена ссылка на старую рабочую ветку тестовой инфраструктуры.
-- Создана [матрица тестов ожидающих решений](testing/pending-decisions-test-matrix.md) для Issues #14–18: вопросы к владельцам, граничные значения и сценарии, которые можно превратить в исполняемые тесты сразу после согласования.
+- Создана [матрица тестов ожидающих решений](testing/pending-decisions-test-matrix.md): вопросы к владельцам и сценарии по Issues #14–18, а также TIME-01…TIME-12 для frozen-time ИС-15–17.
 - Ни одна из этих подготовительных работ не объявляет нерешённое требование утверждённым и не меняет продуктовый контракт.
 
 ## Известные ограничения
