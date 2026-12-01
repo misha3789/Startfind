@@ -74,6 +74,21 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  clean-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLEAN_INSTALL_REPO: ${{ github.event.pull_request.head.repo.clone_url || format('{0}/{1}.git', github.server_url, github.repository) }}
+      CLEAN_INSTALL_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Docker Compose
+        run: docker compose version
+      - name: Clean install from a fresh clone
+        run: |
+          chmod +x backend/scripts/clean_install_check.sh
+          backend/scripts/clean_install_check.sh "$CLEAN_INSTALL_REPO" "$CLEAN_INSTALL_REF"
+
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 10
