@@ -1,9 +1,11 @@
 """Seed справочника навыков: загрузка, идемпотентность, регистронезависимые дубли."""
+from collections import Counter
+
 import pytest
 from sqlalchemy import func, select
 
 from app.models import Skill
-from scripts.seed_skills import SeedError, read_rows, seed
+from scripts.seed_skills import DEFAULT_CSV, SeedError, main, read_rows, seed
 
 
 def count(session):
@@ -41,10 +43,22 @@ def test_dry_run_writes_nothing(session):
 
 
 def test_real_skills_csv_is_valid():
-    from scripts.seed_skills import DEFAULT_CSV
     rows = read_rows(DEFAULT_CSV)
-    directions = {d for _, d in rows}
-    assert 10 <= len(rows) <= 15 and len(directions) == 4
+    assert rows
+    assert len({direction for _, direction in rows}) == 4
+
+
+@pytest.mark.xfail(
+    strict=False,
+    reason="Issue #18: current catalog has fewer than 10 skills per direction",
+)
+def test_real_skills_csv_has_mvp_count_per_direction():
+    rows = read_rows(DEFAULT_CSV)
+    counts = Counter(direction for _, direction in rows)
+    expected_directions = {"Разработка", "Дизайн", "Маркетинг", "Аналитика"}
+
+    assert set(counts) == expected_directions
+    assert all(10 <= count <= 15 for count in counts.values())
 
 
 def test_csv_duplicates_rejected(tmp_path):
@@ -58,3 +72,39 @@ def test_csv_requires_columns_and_values(tmp_path):
         read_rows(write_csv(tmp_path, "title,dir\nPython,Разработка\n"))
     with pytest.raises(SeedError):
         read_rows(write_csv(tmp_path, "name,direction\nPython,\n"))
+
+
+def test_existing_skill_direction_is_not_overwritten(session, capsys):
+    seed(session, [("Python", "Разработка")])
+
+    result = seed(session, [("python", "Аналитика")])
+
+    stored = session.scalar(select(Skill).where(func.lower(Skill.name) == "python"))
+    assert result == {"added": 0, "existing": 1}
+    assert stored.direction == "Разработка"
+    assert "не меняю" in capsys.readouterr().out
+
+
+def test_read_rows_strips_bom_and_surrounding_whitespace(tmp_path):
+    path = tmp_path / "skills.csv"
+    path.write_text(
+        "name,direction\n Python , Разработка \n",
+        encoding="utf-8-sig",
+    )
+
+    assert read_rows(path) == [("Python", "Разработка")]
+
+
+def test_read_rows_rejects_empty_catalog(tmp_path):
+    with pytest.raises(SeedError, match="не содержит навыков"):
+        read_rows(write_csv(tmp_path, "name,direction\n"))
+
+
+def test_main_returns_nonzero_for_missing_csv(tmp_path, capsys):
+    missing = tmp_path / "missing.csv"
+
+    assert main(["--csv", str(missing)]) == 1
+
+    captured = capsys.readouterr()
+    assert "Ошибка:" in captured.err
+    assert "файл не найден" in captured.err
