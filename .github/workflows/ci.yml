@@ -73,3 +73,18 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned security scanners
+        run: python -m pip install bandit==1.9.4 pip-audit==2.10.1
+      - name: Static security analysis (Bandit)
+        run: bandit -r backend/app backend/scripts --severity-level medium --confidence-level medium
+      - name: Dependency vulnerability audit (pip-audit)
+        run: pip-audit -r backend/requirements.txt
