@@ -8,7 +8,7 @@
 
 - [PR #8](https://github.com/misha3789/Startfind/pull/8) влит в `main` 30.11.2026 в 16:23 UTC; merge commit `3117041290ac227cbd4243100a6c72bd4883bb24`. В PR нет опубликованных GitHub Reviews.
 - [PR #20](https://github.com/misha3789/Startfind/pull/20) влит 01.12.2026 в 10:31 UTC; merge commit `7f33e16dc728778ba82bed709bc1a49f46757cdc`. В PR также нет опубликованных GitHub Reviews.
-- [CI run #62](https://github.com/misha3789/Startfind/actions/runs/46626458643) завершился успешно на PR #20: Ruff, миграционный round-trip, backend pytest на PostgreSQL, frontend build, Bandit и pip-audit прошли.
+- [CI run #62](https://github.com/misha3789/Startfind/actions/runs/46626458643) завершился успешно на PR #20; [CI run #65](https://github.com/misha3789/Startfind/actions/runs/46675487554) завершился успешно на текущей ветке `misha`: Ruff, миграционный round-trip, backend pytest на PostgreSQL, frontend build, Bandit и pip-audit прошли.
 - Отсутствие опубликованных Reviews означает, что независимое ревью PR #8 и PR #20 не подтверждено. Успешный CI не заменяет ревью.
 
 ## Выполнено и находится в main
@@ -49,7 +49,7 @@ python -m scripts.seed_demo
 
 Первая команда нужна, если в целевой базе ещё нет каталога навыков. `--dry-run` выполняет те же проверки и формирует план изменений, но откатывает транзакцию. Обычный запуск создаёт или обновляет принадлежащие скрипту демозаписи. В проектной схеме пока нет `is_demo`; для перехода на это поле условие маркировки сосредоточено в функции `is_demo_user()` в `seed_demo.py`.
 
-**Статус текущей ветки:** ожидает CI и ревью; новые демоданные не добавляются в `main`, пока PR не будет одобрен и влит.
+**Статус текущей ветки:** CI #65 успешно прошёл; [Draft PR #21](https://github.com/misha3789/Startfind/pull/21) ожидает независимого ревью. Новые демоданные не добавляются в `main`, пока PR не будет одобрен и влит.
 
 ## Открытые вопросы и блокировки
 
