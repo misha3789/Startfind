@@ -15,8 +15,6 @@ from app.models import (
 from scripts.seed_demo import (
     DEMO_DIRECTIONS,
     DEMO_NAME_PREFIX,
-    DEMO_PEOPLE,
-    DEMO_PROJECTS,
     DEMO_TELEGRAM_ID_START,
     PROFILE_HOURS,
     SKILL_LEVELS,
