@@ -6,6 +6,7 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "stand_checklist.sh"
 GIT = shutil.which("git")
+BASH = shutil.which("bash")
 
 
 def git(repo: Path, *args: str) -> None:
@@ -26,12 +27,13 @@ def make_repo(path: Path) -> Path:
 
 
 def run_checklist(repo: Path) -> subprocess.CompletedProcess[str]:
+    assert BASH is not None
     env = os.environ.copy()
     env.pop("STAND_URL", None)
     env.pop("PG_DUMP_CMD", None)
     env["REPO_DIR"] = str(repo)
     return subprocess.run(  # noqa: S603
-        ["bash", str(SCRIPT)],
+        [BASH, str(SCRIPT)],
         cwd=repo,
         env=env,
         check=False,
