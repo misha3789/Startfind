@@ -26,6 +26,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql+psycopg://startfind:startfind@localhost:5432/startfind_test
       DATABASE_URL: postgresql+psycopg://startfind:startfind@localhost:5432/startfind_test
+      BOT_TOKEN: ci-test-token
     defaults:
       run:
         working-directory: backend
