@@ -150,3 +150,51 @@ def specialist_with_profile(client, login, session):
         "skill": skill,
         "body": body,
     }
+
+
+@pytest.fixture()
+def founder(client, login, session):
+    """Authenticated founder account for future Project API integration tests."""
+    from sqlalchemy import select
+
+    from app.models import User
+
+    headers = login(91003, "Тестовый основатель")
+    response = client.post("/me/roles", json={"role": "founder"}, headers=headers)
+    assert response.status_code == 200
+    user = session.scalar(select(User).where(User.telegram_id == 91003))
+    assert user is not None
+    return {"headers": headers, "user": user}
+
+
+@pytest.fixture()
+def skill_factory(session):
+    """Create a catalogue skill for project-role test data."""
+    from tests.project_builders import create_skill
+
+    def _create(name="Python", direction="Разработка"):
+        return create_skill(session, name=name, direction=direction)
+
+    return _create
+
+
+@pytest.fixture()
+def project_factory(session):
+    """Create ORM project graphs; use the actual API in endpoint integration tests."""
+    from tests.project_builders import create_project
+
+    def _create(owner, **kwargs):
+        return create_project(session, owner, **kwargs)
+
+    return _create
+
+
+@pytest.fixture()
+def project_role_factory(session):
+    """Create a project role and its skill requirements for test setup."""
+    from tests.project_builders import create_project_role
+
+    def _create(project, **kwargs):
+        return create_project_role(session, project, **kwargs)
+
+    return _create
