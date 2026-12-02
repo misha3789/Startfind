@@ -75,13 +75,15 @@ export default function SkillPicker({
 
   return (
     <section className="skill-picker">
-      <label className="field">
-        <span>Направление</span>
-        <select value={direction ?? ""} onChange={(e) => onDirectionChange(e.target.value)} disabled={loadingDirections}>
-          <option value="">{loadingDirections ? "Загрузка направлений…" : "Выберите направление"}</option>
-          {directions.map((item) => <option key={item} value={item}>{item}</option>)}
-        </select>
-      </label>
+      {showDirection && (
+        <label className="field">
+          <span>Направление</span>
+          <select value={direction ?? ""} onChange={(e) => onDirectionChange(e.target.value)} disabled={loadingDirections}>
+            <option value="">{loadingDirections ? "Загрузка направлений…" : "Выберите направление"}</option>
+            {directions.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+      )}
 
       <label className="field">
         <span>Добавить навык</span>
