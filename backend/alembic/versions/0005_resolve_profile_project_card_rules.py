@@ -106,8 +106,8 @@ def upgrade() -> None:
         "ck_specialist_profiles_portfolio_https",
         "specialist_profiles",
         "portfolio IS NULL OR (length(portfolio) <= 2048 "
-         "AND length(trim(portfolio)) > 0 "
-         "AND lower(substr(portfolio, 1, 8)) = 'https://')",
+        "AND length(trim(portfolio)) > 0 "
+        "AND lower(substr(portfolio, 1, 8)) = 'https://')",
     )
     op.create_check_constraint(
         "ck_project_roles_places_max",

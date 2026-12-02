@@ -57,8 +57,8 @@ class SpecialistProfile(Base):
         ),
         CheckConstraint(
             "portfolio IS NULL OR (length(portfolio) <= 2048 "
-             "AND length(trim(portfolio)) > 0 "
-             "AND lower(substr(portfolio, 1, 8)) = 'https://')",
+            "AND length(trim(portfolio)) > 0 "
+            "AND lower(substr(portfolio, 1, 8)) = 'https://')",
             name="ck_specialist_profiles_portfolio_https",
         ),
     )
