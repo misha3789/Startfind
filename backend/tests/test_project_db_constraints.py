@@ -72,3 +72,22 @@ def test_project_card_text_lengths_are_enforced_by_database(session):
     with pytest.raises(IntegrityError):
         session.commit()
     session.rollback()
+
+
+
+def test_specialist_portfolio_must_be_optional_https_url_up_to_2048_chars(session):
+    owner, _ = _owner_project(session)
+    session.add(SpecialistProfile(user_id=owner.id, portfolio="http://example.com"))
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+    owner, _ = _owner_project(session)
+    session.add(SpecialistProfile(user_id=owner.id, portfolio="https://example.com/" + "x" * 2048))
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+    owner, _ = _owner_project(session)
+    session.add(SpecialistProfile(user_id=owner.id, portfolio=None))
+    session.commit()

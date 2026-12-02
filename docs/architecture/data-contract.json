@@ -259,7 +259,8 @@
         "max": 40
       }
     },
-    "portfolio_max_length": 2048
+    "portfolio_max_length": 2048,
+    "hours_per_week_max": 40
   },
   "profile_input": {
     "fields": [

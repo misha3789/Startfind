@@ -1,5 +1,6 @@
 """Align hours, portfolio and project-card constraints with the MVP contract."""
 from collections.abc import Sequence
+from urllib.parse import urlsplit
 
 from alembic import op
 import sqlalchemy as sa
@@ -8,6 +9,22 @@ revision: str = "0005"
 down_revision: str | None = "0004"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
+
+
+def _portfolio_is_valid(value: str) -> bool:
+    if len(value) > 2048 or value != value.strip() or any(char.isspace() for char in value):
+        return False
+    try:
+        parsed = urlsplit(value)
+        _ = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme.lower() == "https"
+        and bool(parsed.hostname)
+        and parsed.username is None
+        and parsed.password is None
+    )
 
 
 def _invalid_row_counts(connection) -> dict[str, int]:
@@ -33,10 +50,17 @@ def _invalid_row_counts(connection) -> dict[str, int]:
             WHERE tasks IS NOT NULL AND length(tasks) > 2000
         """,
     }
-    return {
+    counts = {
         label: int(connection.execute(sa.text(query)).scalar_one())
         for label, query in checks.items()
     }
+    portfolio_values = connection.execute(
+        sa.text("SELECT portfolio FROM specialist_profiles WHERE portfolio IS NOT NULL")
+    ).scalars()
+    counts["specialist_profiles.portfolio is not an HTTPS URL up to 2048 characters"] = sum(
+        1 for value in portfolio_values if not _portfolio_is_valid(value)
+    )
+    return counts
 
 
 def upgrade() -> None:
@@ -79,6 +103,11 @@ def upgrade() -> None:
     )
 
     op.create_check_constraint(
+        "ck_specialist_profiles_portfolio_https",
+        "specialist_profiles",
+        "portfolio IS NULL OR (length(portfolio) <= 2048 AND length(trim(portfolio)) > 0 AND lower(substr(portfolio, 1, 8)) = 'https://')",
+    )
+    op.create_check_constraint(
         "ck_project_roles_places_max",
         "project_roles",
         "places <= 100",
@@ -96,6 +125,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_constraint(
+        "ck_specialist_profiles_portfolio_https",
+        "specialist_profiles",
+        type_="check",
+    )
     op.drop_constraint("ck_project_roles_tasks_length", "project_roles", type_="check")
     op.drop_constraint("ck_projects_description_length", "projects", type_="check")
     op.drop_constraint("ck_project_roles_places_max", "project_roles", type_="check")
