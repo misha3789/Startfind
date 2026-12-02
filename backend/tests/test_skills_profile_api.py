@@ -1,5 +1,4 @@
 """MVP Skills/Profile API and account deletion scenarios."""
-import pytest
 from sqlalchemy import func, select
 
 from app.api.catalog import SKILL_SEARCH_LIMIT
@@ -289,10 +288,6 @@ def test_deleted_account_profile_is_not_readable(client, specialist_with_profile
 
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="Issue #16: ProfileData.direction accepts whitespace-only values until validation is fixed",
-)
 def test_profile_rejects_whitespace_only_direction(client, login, session):
     skill = add_skills(session, ("Python", "Разработка"))[0]
     headers = specialist(client, login)

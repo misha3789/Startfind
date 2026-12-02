@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..access import current_user, get_session, require_owner, require_role
 from ..errors import NotFoundError, RuleError, SystemAppError, ValidationAppError
-from ..models import Project, ProjectRole, RoleSkill, Skill, User
+from ..models import Application, Project, ProjectRole, RoleSkill, Skill, TeamMember, User
 
 router = APIRouter()
 SkillLevel = Literal["basic", "confident", "advanced"]
@@ -38,6 +38,12 @@ class ProjectRoleData(BaseModel):
     skills: list[RoleSkillData] = Field(default_factory=list)
 
 
+class ProjectRolePatchData(ProjectRoleData):
+    """PATCH input; id preserves the identity of an existing role."""
+
+    id: int | None = Field(default=None, gt=0)
+
+
 class ProjectCreate(BaseModel):
     title: RequiredName
     description: str | None = None
@@ -51,7 +57,7 @@ class ProjectPatch(BaseModel):
     description: str | None = None
     topic: ShortText | None = None
     stage: ShortText | None = None
-    roles: list[ProjectRoleData] | None = None
+    roles: list[ProjectRolePatchData] | None = None
 
     @field_validator("title")
     @classmethod
@@ -112,7 +118,10 @@ def _confirmation_required(project: Project, now: datetime) -> bool:
     return bool(confirmed and _as_utc(now) >= _as_utc(confirmed) + FRESH_FOR)
 
 
-def _validate_roles(session: Session, roles: list[ProjectRoleData]) -> None:
+def _validate_roles(
+    session: Session,
+    roles: list[ProjectRoleData | ProjectRolePatchData],
+) -> None:
     skill_ids: list[int] = []
     for index, role in enumerate(roles):
         role_skill_ids = [item.skill_id for item in role.skills]
@@ -130,23 +139,79 @@ def _validate_roles(session: Session, roles: list[ProjectRoleData]) -> None:
         )
 
 
-def _replace_roles(session: Session, project: Project, roles: list[ProjectRoleData]) -> None:
-    session.execute(delete(ProjectRole).where(ProjectRole.project_id == project.id))
-    session.flush()
-    for item in roles:
-        role = ProjectRole(
-            project_id=project.id,
-            title=item.title,
-            tasks=item.tasks,
-            hours_per_week=item.hours_per_week,
-            places=item.places,
+def _replace_roles(
+    session: Session,
+    project: Project,
+    roles: list[ProjectRoleData | ProjectRolePatchData],
+) -> None:
+    """Apply a complete role list without changing retained role IDs.
+
+    Clients may send IDs for existing roles. A legacy payload without IDs is
+    matched by current order for backwards compatibility; extra roles are
+    created and only trailing roles are treated as removals.
+    """
+    existing_roles = list(
+        session.scalars(
+            select(ProjectRole).where(ProjectRole.project_id == project.id).order_by(ProjectRole.id)
         )
-        session.add(role)
-        session.flush()
+    )
+    existing_by_id = {role.id: role for role in existing_roles}
+    supplied_ids = [item.id for item in roles if getattr(item, "id", None) is not None]
+    if len(supplied_ids) != len(set(supplied_ids)):
+        raise ValidationAppError(
+            fields=[{"field": "roles.id", "issue": "duplicate_role_id"}]
+        )
+    unknown_ids = sorted(set(supplied_ids) - set(existing_by_id))
+    if unknown_ids:
+        raise ValidationAppError(
+            fields=[{"field": "roles.id", "issue": "role_not_in_project", "role_ids": unknown_ids}]
+        )
+
+    if supplied_ids:
+        kept_ids = set(supplied_ids)
+        planned_roles = [
+            (existing_by_id[item.id] if item.id is not None else None, item)
+            for item in roles
+        ]
+        removed_roles = [role for role in existing_roles if role.id not in kept_ids]
+    else:
+        planned_roles = [
+            (existing_roles[index] if index < len(existing_roles) else None, item)
+            for index, item in enumerate(roles)
+        ]
+        removed_roles = existing_roles[len(roles):]
+
+    removed_ids = [role.id for role in removed_roles]
+    if removed_ids:
+        has_members = session.scalar(
+            select(TeamMember.id).where(TeamMember.project_role_id.in_(removed_ids)).limit(1)
+        )
+        if has_members is not None:
+            raise RuleError("RULE_ROLE_HAS_MEMBERS")
+        has_applications = session.scalar(
+            select(Application.id).where(Application.project_role_id.in_(removed_ids)).limit(1)
+        )
+        if has_applications is not None:
+            raise RuleError("RULE_ROLE_HAS_APPLICATIONS")
+
+    for role, item in planned_roles:
+        if role is None:
+            role = ProjectRole(project_id=project.id)
+            session.add(role)
+            session.flush()
+        role.title = item.title
+        role.tasks = item.tasks
+        role.hours_per_week = item.hours_per_week
+        role.places = item.places
+        session.execute(delete(RoleSkill).where(RoleSkill.project_role_id == role.id))
         session.add_all(
             RoleSkill(project_role_id=role.id, skill_id=skill.skill_id, required_level=skill.required_level)
             for skill in item.skills
         )
+
+    for role in removed_roles:
+        session.execute(delete(RoleSkill).where(RoleSkill.project_role_id == role.id))
+        session.delete(role)
 
 
 def _project_out(session: Session, project: Project, now: datetime) -> ProjectOut:
@@ -243,6 +308,9 @@ def update_project(
         if body.roles is not None:
             _replace_roles(session, project, body.roles)
         session.commit()
+    except (RuleError, ValidationAppError):
+        session.rollback()
+        raise
     except SQLAlchemyError:
         session.rollback()
         raise SystemAppError("SYS_TRANSACTION_FAILED") from None

@@ -2,7 +2,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -25,6 +25,14 @@ class ProfileData(BaseModel):
     skills: list[ProfileSkill] = Field(min_length=1)
     hours_per_week: int = Field(ge=0)
     portfolio: str | None = None
+
+    @field_validator("direction")
+    @classmethod
+    def normalize_direction(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("direction must contain non-whitespace characters")
+        return value
 
 
 def _profile(session: Session, user_id: int) -> SpecialistProfile | None:
