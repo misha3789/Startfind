@@ -56,3 +56,8 @@ def test_pgvector_is_non_blocking_for_mvp():
     assert pgvector["required_for_mvp"] is False
     assert pgvector["vector_columns"] == []
     assert pgvector["matching_mode"] == "deterministic"
+
+
+def test_project_contract_has_mvp_topic_and_role_places():
+    assert "topic" in CONTRACT["tables"]["projects"]["columns"]
+    assert "places" in CONTRACT["tables"]["project_roles"]["columns"]
