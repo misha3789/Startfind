@@ -288,6 +288,21 @@ def test_deleted_account_profile_is_not_readable(client, specialist_with_profile
 
 
 
+
+def test_profile_trims_direction_before_saving(client, login, session):
+    skill = add_skills(session, ("Python", "Разработка"))[0]
+    headers = specialist(client, login)
+
+    response = client.put(
+        "/me/profile",
+        json=profile_body([skill], direction="  Разработка  "),
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["direction"] == "Разработка"
+
+
 def test_profile_rejects_whitespace_only_direction(client, login, session):
     skill = add_skills(session, ("Python", "Разработка"))[0]
     headers = specialist(client, login)

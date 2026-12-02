@@ -183,6 +183,13 @@ def _replace_roles(
 
     removed_ids = [role.id for role in removed_roles]
     if removed_ids:
+        # Lock parent rows so a concurrent FK insert cannot race the
+        # reference checks and turn the final DELETE into a cascading loss.
+        session.scalars(
+            select(ProjectRole.id)
+            .where(ProjectRole.id.in_(removed_ids))
+            .with_for_update()
+        ).all()
         has_members = session.scalar(
             select(TeamMember.id).where(TeamMember.project_role_id.in_(removed_ids)).limit(1)
         )
