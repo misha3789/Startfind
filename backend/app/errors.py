@@ -38,7 +38,7 @@ CATALOG: dict[str, ErrorSpec] = {s.code: s for s in [
     _s(
         "VAL_OUT_OF_RANGE",
         422,
-        "Проверьте часы: профиль — 0–40, роль проекта — 1–40 в неделю; портфолио — HTTPS-ссылка до 2048 символов.",
+        "Проверьте диапазоны: часы профиля 0–40, роли 1–40; места 1–100; описание до 4000, задачи до 2000; портфолио — HTTPS до 2048 символов.",
         "ИС-10, 15",
     ),
     _s("VAL_PROJECT_INCOMPLETE", 422, "Чтобы опубликовать проект, добавьте идею, стадию и хотя бы одну роль.", "ИС-11"),
@@ -164,7 +164,7 @@ def install_handlers(app) -> None:
             {"field": ".".join(str(p) for p in error["loc"] if p != "body") or "body", "issue": error["type"]}
             for error in validation_errors
         ]
-        range_fields = {"hours_per_week", "portfolio"}
+        range_fields = {"hours_per_week", "portfolio", "places", "description", "tasks", "topic", "stage"}
         code = (
             "VAL_OUT_OF_RANGE"
             if any(range_fields.intersection(str(part) for part in error["loc"]) for error in validation_errors)

@@ -131,7 +131,8 @@ class ProjectRole(Base):
             "hours_per_week >= 1 AND hours_per_week <= 40",
             name="ck_project_roles_hours_per_week",
         ),
-        CheckConstraint("places >= 1 AND places <= 100", name="ck_project_roles_places"),
+        CheckConstraint("places >= 1", name="ck_project_roles_places"),
+        CheckConstraint("places <= 100", name="ck_project_roles_places_max"),
         CheckConstraint(
             "tasks IS NULL OR length(tasks) <= 2000",
             name="ck_project_roles_tasks_length",

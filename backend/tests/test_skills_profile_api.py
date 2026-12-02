@@ -280,6 +280,16 @@ def test_portfolio_is_optional_https_url_with_normalized_blank(client, login, se
     assert accepted.status_code == 200
     assert accepted.json()["portfolio"] == valid_url
 
+    prefix = "https://example.com/"
+    exact_limit_url = prefix + ("x" * (2048 - len(prefix)))
+    exact_limit = client.put(
+        "/me/profile",
+        json=profile_body([skill], portfolio=exact_limit_url),
+        headers=headers,
+    )
+    assert exact_limit.status_code == 200
+    assert len(exact_limit.json()["portfolio"]) == 2048
+
     for blank in (None, "", "   "):
         response = client.put(
             "/me/profile",

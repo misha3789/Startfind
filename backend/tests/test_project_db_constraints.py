@@ -89,5 +89,14 @@ def test_specialist_portfolio_must_be_optional_https_url_up_to_2048_chars(sessio
     session.rollback()
 
     owner, _ = _owner_project(session)
+    session.add(
+        SpecialistProfile(
+            user_id=owner.id,
+            portfolio="https://example.com/" + "x" * (2048 - len("https://example.com/")),
+        )
+    )
+    session.commit()
+
+    owner, _ = _owner_project(session)
     session.add(SpecialistProfile(user_id=owner.id, portfolio=None))
     session.commit()
