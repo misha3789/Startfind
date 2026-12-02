@@ -1,7 +1,6 @@
 """Seed справочника навыков: загрузка, идемпотентность, регистронезависимые дубли."""
 from collections import Counter
 
-import pytest
 from sqlalchemy import func, select
 
 from app.models import Skill
@@ -48,10 +47,6 @@ def test_real_skills_csv_is_valid():
     assert len({direction for _, direction in rows}) == 4
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="Issue #18: current catalog has fewer than 10 skills per direction",
-)
 def test_real_skills_csv_has_mvp_count_per_direction():
     rows = read_rows(DEFAULT_CSV)
     counts = Counter(direction for _, direction in rows)
@@ -59,6 +54,7 @@ def test_real_skills_csv_has_mvp_count_per_direction():
 
     assert set(counts) == expected_directions
     assert all(10 <= count <= 15 for count in counts.values())
+    assert len(rows) == len({name.casefold() for name, _ in rows})
 
 
 def test_csv_duplicates_rejected(tmp_path):
