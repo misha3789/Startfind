@@ -5,6 +5,7 @@ import Home from "./screens/Home.jsx";
 import RoleSelect from "./screens/RoleSelect.jsx";
 import Stub from "./screens/Stub.jsx";
 import Profile from "./screens/Profile.jsx";
+import MyProjects from "./screens/MyProjects.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
 
 // Навигация MVP.
@@ -52,7 +53,7 @@ function Shell() {
         <RoleSwitcher onAddRole={() => setAddingRole(true)} />
       </header>
       <main className="content">
-        {tab === "home" ? <Home user={user} activeRole={activeRole} /> : tab === "profile" ? <Profile activeRole={activeRole} /> : <Stub title={TABS.find((t) => t.id === tab).label} />}
+        {tab === "home" ? <Home user={user} activeRole={activeRole} /> : tab === "profile" ? <Profile activeRole={activeRole} /> : tab === "teams" && activeRole === "founder" ? <MyProjects user={user} /> : <Stub title={TABS.find((t) => t.id === tab).label} />}
       </main>
       <nav className="tabbar">
         {TABS.map((t) => (
