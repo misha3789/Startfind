@@ -290,6 +290,33 @@ def test_update_foreign_and_missing_project_are_safe(client, login, session):
     assert response.json()["code"] == "NF_PROJECT"
 
 
+
+def test_publish_requires_description(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+    body = complete_project(skills)
+    body["description"] = None
+    project = create(client, owner, body)
+
+    response = client.post(f"/projects/{project['id']}/publish", headers=owner)
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "VAL_PROJECT_INCOMPLETE"
+
+
+def test_publish_requires_at_least_one_role(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+    body = complete_project(skills)
+    body["roles"] = []
+    project = create(client, owner, body)
+
+    response = client.post(f"/projects/{project['id']}/publish", headers=owner)
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "VAL_PROJECT_INCOMPLETE"
+
+
 def test_publish_validates_readiness_and_is_repeatable(client, login, session, app):
     skills = add_skills(session)
     headers = founder(client, login)
