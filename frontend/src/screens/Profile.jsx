@@ -35,14 +35,15 @@ export default function Profile({ activeRole }) {
     setError(null);
     setNotice("");
     try {
-      const saved = await api.saveProfile({
+      await api.saveProfile({
         direction: form.direction,
         skills: form.skills,
         hours_per_week: Number(form.hours_per_week),
         portfolio: form.portfolio.trim() || null,
       });
-      setForm({ ...saved, portfolio: saved.portfolio ?? "" });
-      setNotice("Профиль сохранён. Данные повторно загружены с сервера.");
+      const refreshed = await api.getProfile();
+      setForm({ ...refreshed, portfolio: refreshed.portfolio ?? "" });
+      setNotice("Профиль успешно сохранён.");
     } catch (e) {
       setError(e.body ?? { code: "SYS_INTERNAL" });
     } finally {
@@ -66,12 +67,19 @@ export default function Profile({ activeRole }) {
         />
         <label className="field">
           <span>Сколько часов в неделю готовы уделять проекту?</span>
-          <input type="number" min="0" max="80" value={form.hours_per_week} onChange={(e) => update("hours_per_week", e.target.value)} required />
+          <input type="number" min="0" max="40" step="1" value={form.hours_per_week} onChange={(e) => update("hours_per_week", e.target.value)} required />
         </label>
         <label className="field">
-          <span>Портфолио (ссылка или краткое описание)</span>
-          <textarea rows="4" maxLength="2000" value={form.portfolio} onChange={(e) => update("portfolio", e.target.value)} placeholder="GitHub, Behance или описание выполненных работ" />
-          <small className="muted">{form.portfolio.length}/2000</small>
+          <span>Портфолио (HTTPS-ссылка, необязательно)</span>
+          <input
+            type="url"
+            maxLength="2048"
+            pattern="[hH][tT][tT][pP][sS]://.+"
+            value={form.portfolio}
+            onChange={(e) => update("portfolio", e.target.value)}
+            placeholder="https://github.com/username"
+          />
+          <small className="muted">{form.portfolio.length}/2048 символов. Только HTTPS-ссылка.</small>
         </label>
         <ErrorMessage error={error} />
         {notice && <p className="success-message" role="status">{notice}</p>}
