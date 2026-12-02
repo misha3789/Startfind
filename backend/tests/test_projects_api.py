@@ -140,6 +140,45 @@ def test_update_own_project_updates_roles_in_place(client, login, session):
 
 
 
+
+def test_update_adds_new_role_without_replacing_existing_role(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+    project = create(client, owner, complete_project(skills))
+    existing_role_id = project["roles"][0]["id"]
+
+    response = client.patch(
+        f"/projects/{project['id']}",
+        json={
+            "roles": [
+                {
+                    "id": existing_role_id,
+                    "title": "Backend-разработчик",
+                    "tasks": "API и база данных",
+                    "hours_per_week": 10,
+                    "places": 2,
+                    "skills": [{"skill_id": skills[0].id, "required_level": "advanced"}],
+                },
+                {
+                    "title": "Дизайнер",
+                    "tasks": "Интерфейс и макеты",
+                    "hours_per_week": 6,
+                    "places": 1,
+                    "skills": [{"skill_id": skills[1].id, "required_level": "confident"}],
+                },
+            ]
+        },
+        headers=owner,
+    )
+
+    assert response.status_code == 200, response.text
+    roles = response.json()["roles"]
+    assert len(roles) == 2
+    assert roles[0]["id"] == existing_role_id
+    assert roles[1]["id"] != existing_role_id
+    assert roles[1]["title"] == "Дизайнер"
+
+
 def test_role_update_preserves_applications_and_team_members_and_blocks_deletion(
     client, login, session
 ):

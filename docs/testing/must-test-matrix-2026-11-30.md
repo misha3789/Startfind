@@ -37,7 +37,7 @@
 | [#15](https://github.com/misha3789/Startfind/issues/15) | Утвердить формат, схемы, пустую строку/null и длину portfolio |
 | [#17](https://github.com/misha3789/Startfind/issues/17) | Полный FR-06 и карточка проекта; поля topic и places уже реализованы PR #22, но документ согласования отсутствует |
 | [#18](https://github.com/misha3789/Startfind/issues/18) | Утвердить 10–15 навыков в каждом из четырёх направлений |
-| [#19](https://github.com/misha3789/Startfind/issues/19) | Утвердить, должен ли direction совпадать с каталогом GET /directions |
+| [#23](https://github.com/misha3789/Startfind/issues/23) | Утвердить, должен ли direction совпадать с каталогом GET /directions |
 
 ## Definition of Done
 

@@ -196,13 +196,20 @@ def _replace_roles(
 
     for role, item in planned_roles:
         if role is None:
-            role = ProjectRole(project_id=project.id)
+            role = ProjectRole(
+                project_id=project.id,
+                title=item.title,
+                tasks=item.tasks,
+                hours_per_week=item.hours_per_week,
+                places=item.places,
+            )
             session.add(role)
             session.flush()
-        role.title = item.title
-        role.tasks = item.tasks
-        role.hours_per_week = item.hours_per_week
-        role.places = item.places
+        else:
+            role.title = item.title
+            role.tasks = item.tasks
+            role.hours_per_week = item.hours_per_week
+            role.places = item.places
         session.execute(delete(RoleSkill).where(RoleSkill.project_role_id == role.id))
         session.add_all(
             RoleSkill(project_role_id=role.id, skill_id=skill.skill_id, required_level=skill.required_level)
