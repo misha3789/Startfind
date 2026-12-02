@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "source": "архитектура 2.pdf, раздел организации данных",
+  "version": "1.1",
+  "source": "архитектура 2.pdf и требования MVP этапа 4",
   "tables": {
     "users": {
       "columns": ["id", "telegram_id", "name", "status", "created_at", "updated_at"],
@@ -32,7 +32,7 @@
       "foreign_keys": {"profile_id": "specialist_profiles", "skill_id": "skills"}
     },
     "projects": {
-      "columns": ["id", "owner_id", "title", "description", "stage", "status", "recruitment_status", "last_activity_confirmation", "created_at", "updated_at"],
+      "columns": ["id", "owner_id", "title", "description", "topic", "stage", "status", "recruitment_status", "last_activity_confirmation", "created_at", "updated_at"],
       "unique": [],
       "foreign_keys": {"owner_id": "users"},
       "values": {
@@ -41,7 +41,7 @@
       }
     },
     "project_roles": {
-      "columns": ["id", "project_id", "title", "tasks", "hours_per_week", "status", "created_at", "updated_at"],
+      "columns": ["id", "project_id", "title", "tasks", "hours_per_week", "places", "status", "created_at", "updated_at"],
       "unique": [],
       "foreign_keys": {"project_id": "projects"},
       "values": {"status": ["open", "closed"]}

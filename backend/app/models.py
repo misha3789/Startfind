@@ -100,6 +100,7 @@ class Project(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
+    topic: Mapped[str | None] = mapped_column(String(255))
     stage: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft", server_default="draft")
     recruitment_status: Mapped[str] = mapped_column(
@@ -116,6 +117,7 @@ class ProjectRole(Base):
     __tablename__ = "project_roles"
     __table_args__ = (
         CheckConstraint("hours_per_week >= 0", name="ck_project_roles_hours_per_week"),
+        CheckConstraint("places >= 1", name="ck_project_roles_places"),
         CheckConstraint("status IN ('open', 'closed')", name="ck_project_roles_status"),
     )
 
@@ -124,6 +126,7 @@ class ProjectRole(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     tasks: Mapped[str | None] = mapped_column(Text)
     hours_per_week: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    places: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="open", server_default="open")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
