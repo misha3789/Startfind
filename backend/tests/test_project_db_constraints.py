@@ -1,17 +1,19 @@
 """Database constraints for MVP profile and project-card limits."""
 import pytest
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.models import Project, ProjectRole, SpecialistProfile, User
 
 
 def _owner_project(session):
-    owner = User(telegram_id=7001, name="Founder")
+    existing_users = session.scalar(select(func.count()).select_from(User)) or 0
+    owner = User(telegram_id=7001 + existing_users, name="Founder")
     session.add(owner)
     session.flush()
     project = Project(owner_id=owner.id, title="StartFind")
     session.add(project)
-    session.flush()
+    session.commit()
     return owner, project
 
 
