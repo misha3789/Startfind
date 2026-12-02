@@ -20,6 +20,7 @@ export default function SkillPicker({
   levelField = "level",
   showLevels = true,
   minQueryLength = 3,
+  showDirection = true,
 }) {
   const [directions, setDirections] = useState([]);
   const [query, setQuery] = useState("");
@@ -27,6 +28,7 @@ export default function SkillPicker({
   const [loadingDirections, setLoadingDirections] = useState(true);
   const [loadingSkills, setLoadingSkills] = useState(false);
   const [error, setError] = useState(null);
+  const [knownSkills, setKnownSkills] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -61,6 +63,7 @@ export default function SkillPicker({
   const selectedIds = new Set(value.map((item) => item.skill_id));
   const addSkill = (skill) => {
     if (selectedIds.has(skill.id)) return;
+    setKnownSkills((current) => ({ ...current, [skill.id]: skill.name }));
     onChange([...value, { skill_id: skill.id, [levelField]: "basic" }]);
     setQuery("");
     setResults([]);
@@ -111,10 +114,10 @@ export default function SkillPicker({
         <strong>Выбранные навыки ({value.length})</strong>
         {value.length === 0 && <p className="muted helper">Пока навыки не выбраны.</p>}
         {value.map((item) => {
-          const known = results.find((skill) => skill.id === item.skill_id);
+          const knownName = knownSkills[item.skill_id];
           return (
             <div className="selected-skill" key={item.skill_id}>
-              <span>Навык #{item.skill_id}{known ? ` · ${known.name}` : ""}</span>
+              <span>Навык #{item.skill_id}{knownName ? ` · ${knownName}` : ""}</span>
               {showLevels && (
                 <select
                   aria-label={`Уровень навыка ${item.skill_id}`}
