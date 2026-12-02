@@ -1,19 +1,74 @@
-"""Database constraints added for the MVP project workflow."""
+"""Database constraints for MVP profile and project-card limits."""
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.models import Project, ProjectRole, User
+from app.models import Project, ProjectRole, SpecialistProfile, User
 
 
-def test_project_role_places_must_be_positive(session):
+def _owner_project(session):
     owner = User(telegram_id=7001, name="Founder")
     session.add(owner)
     session.flush()
     project = Project(owner_id=owner.id, title="StartFind")
     session.add(project)
     session.flush()
+    return owner, project
+
+
+def test_specialist_profile_hours_must_not_exceed_forty(session):
+    owner, _ = _owner_project(session)
+    session.add(SpecialistProfile(user_id=owner.id, hours_per_week=41))
+
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_project_role_hours_must_be_between_one_and_forty(session):
+    _, project = _owner_project(session)
+    session.add(ProjectRole(project_id=project.id, title="Backend", hours_per_week=0))
+
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+    session.add(ProjectRole(project_id=project.id, title="Backend", hours_per_week=41))
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_project_role_places_must_be_between_one_and_one_hundred(session):
+    _, project = _owner_project(session)
     session.add(ProjectRole(project_id=project.id, title="Backend", places=0))
 
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+    session.add(ProjectRole(project_id=project.id, title="Backend", places=101))
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_project_card_text_lengths_are_enforced_by_database(session):
+    _, project = _owner_project(session)
+    project.description = "x" * 4001
+
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+    _, project = _owner_project(session)
+    session.add(
+        ProjectRole(
+            project_id=project.id,
+            title="Backend",
+            tasks="x" * 2001,
+            hours_per_week=10,
+        )
+    )
     with pytest.raises(IntegrityError):
         session.commit()
     session.rollback()

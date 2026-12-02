@@ -61,3 +61,27 @@ def test_pgvector_is_non_blocking_for_mvp():
 def test_project_contract_has_mvp_topic_and_role_places():
     assert "topic" in CONTRACT["tables"]["projects"]["columns"]
     assert "places" in CONTRACT["tables"]["project_roles"]["columns"]
+
+
+def test_hours_per_week_contract_has_separate_profile_and_role_ranges():
+    rules = CONTRACT["domain_rules"]["hours_per_week"]
+    assert rules == {
+        "specialist_profile": {"min": 0, "max": 40},
+        "project_role": {"min": 1, "max": 40},
+    }
+
+
+def test_portfolio_contract_requires_optional_https_url():
+    assert CONTRACT["profile_input"]["portfolio"] == {
+        "type": "string|null",
+        "format": "https-url",
+        "max_length": 2048,
+        "blank": "normalize_to_null",
+    }
+
+
+def test_project_card_contract_carries_validated_limits():
+    card = CONTRACT["project_card"]
+    assert card["project"]["description"]["max_length"] == 4000
+    assert card["role"]["tasks"]["max_length"] == 2000
+    assert card["role"]["places"] == {"min": 1, "max": 100}

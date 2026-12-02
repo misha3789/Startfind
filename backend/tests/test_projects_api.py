@@ -291,6 +291,52 @@ def test_update_foreign_and_missing_project_are_safe(client, login, session):
 
 
 
+
+def test_project_role_hours_range_is_one_to_forty(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+
+    for hours in (1, 40):
+        body = complete_project(skills)
+        body["roles"][0]["hours_per_week"] = hours
+        response = client.post("/projects", json=body, headers=owner)
+        assert response.status_code == 201, response.text
+
+    for hours in (0, 41):
+        body = complete_project(skills)
+        body["roles"][0]["hours_per_week"] = hours
+        response = client.post("/projects", json=body, headers=owner)
+        assert response.status_code == 422
+        assert response.json()["code"] == "VAL_OUT_OF_RANGE"
+
+
+def test_project_card_field_limits(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+
+    body = complete_project(skills)
+    body["description"] = "D" * 4000
+    body["roles"][0]["tasks"] = "T" * 2000
+    body["roles"][0]["places"] = 100
+    response = client.post("/projects", json=body, headers=owner)
+    assert response.status_code == 201, response.text
+
+    body = complete_project(skills)
+    body["description"] = "D" * 4001
+    response = client.post("/projects", json=body, headers=owner)
+    assert response.status_code == 422
+
+    body = complete_project(skills)
+    body["roles"][0]["tasks"] = "T" * 2001
+    response = client.post("/projects", json=body, headers=owner)
+    assert response.status_code == 422
+
+    body = complete_project(skills)
+    body["roles"][0]["places"] = 101
+    response = client.post("/projects", json=body, headers=owner)
+    assert response.status_code == 422
+
+
 def test_publish_requires_description(client, login, session):
     skills = add_skills(session)
     owner = founder(client, login)

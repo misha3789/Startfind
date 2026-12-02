@@ -16,6 +16,10 @@ router = APIRouter()
 SkillLevel = Literal["basic", "confident", "advanced"]
 RequiredName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)]
+ProjectDescription = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)
+]
+RoleTasks = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 FRESH_FOR = timedelta(days=14)
 VISIBLE_FOR = timedelta(days=15)
 
@@ -32,9 +36,9 @@ class RoleSkillData(BaseModel):
 
 class ProjectRoleData(BaseModel):
     title: RequiredName
-    tasks: str | None = None
+    tasks: RoleTasks | None = None
     hours_per_week: int = Field(ge=1, le=40)
-    places: int = Field(ge=1)
+    places: int = Field(ge=1, le=100)
     skills: list[RoleSkillData] = Field(default_factory=list)
 
 
@@ -46,7 +50,7 @@ class ProjectRolePatchData(ProjectRoleData):
 
 class ProjectCreate(BaseModel):
     title: RequiredName
-    description: str | None = None
+    description: ProjectDescription | None = None
     topic: ShortText | None = None
     stage: ShortText | None = None
     roles: list[ProjectRoleData] = Field(default_factory=list)
@@ -54,7 +58,7 @@ class ProjectCreate(BaseModel):
 
 class ProjectPatch(BaseModel):
     title: RequiredName | None = None
-    description: str | None = None
+    description: ProjectDescription | None = None
     topic: ShortText | None = None
     stage: ShortText | None = None
     roles: list[ProjectRolePatchData] | None = None

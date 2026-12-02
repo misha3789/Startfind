@@ -35,7 +35,12 @@ CATALOG: dict[str, ErrorSpec] = {s.code: s for s in [
     _s("ACCESS_ROLE_REQUIRED", 403, "Это действие доступно другой роли. Добавить её в профиль?", "ИС-06"),
     _s("VAL_APPLICATION", 422, "Напишите, чем вам интересен проект (до 500 символов), и подтвердите часы.", "ИС-28"),
     _s("VAL_FILTER", 422, "Проверьте параметры фильтра.", "ИС-19"),
-    _s("VAL_OUT_OF_RANGE", 422, "Укажите от 1 до 40 часов в неделю и ссылку вида https://…", "ИС-10"),
+    _s(
+        "VAL_OUT_OF_RANGE",
+        422,
+        "Проверьте часы: профиль — 0–40, роль проекта — 1–40 в неделю; портфолио — HTTPS-ссылка до 2048 символов.",
+        "ИС-10, 15",
+    ),
     _s("VAL_PROJECT_INCOMPLETE", 422, "Чтобы опубликовать проект, добавьте идею, стадию и хотя бы одну роль.", "ИС-11"),
     _s("VAL_REJECTION_REASON", 422, "Выберите причину отказа — кандидат увидит корректное сообщение.", "ИС-33"),
     _s("VAL_REQUIRED_FIELDS", 422, "Заполните направление, навыки и часы в неделю.", "ИС-07"),
@@ -154,6 +159,15 @@ def install_handlers(app) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def handle_request_validation(request: Request, exc: RequestValidationError):
-        fields = [{"field": ".".join(str(p) for p in e["loc"] if p != "body") or "body", "issue": e["type"]}
-                  for e in exc.errors()]
-        return JSONResponse(error_body("VAL_REQUIRED_FIELDS", rid(request), fields=fields), status_code=422)
+        validation_errors = exc.errors()
+        fields = [
+            {"field": ".".join(str(p) for p in error["loc"] if p != "body") or "body", "issue": error["type"]}
+            for error in validation_errors
+        ]
+        range_fields = {"hours_per_week", "portfolio"}
+        code = (
+            "VAL_OUT_OF_RANGE"
+            if any(range_fields.intersection(str(part) for part in error["loc"]) for error in validation_errors)
+            else "VAL_REQUIRED_FIELDS"
+        )
+        return JSONResponse(error_body(code, rid(request), fields=fields), status_code=422)

@@ -17,7 +17,7 @@ class ProjectRoleSpec:
 
     title: str
     tasks: str | None = None
-    hours_per_week: int = 0
+    hours_per_week: int = 1
     status: str = "open"
     skills: tuple[tuple[Skill, str], ...] = ()
 
