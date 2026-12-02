@@ -15,6 +15,7 @@
 | 24.11 | Безруков М. А. | Claude | Список задач `docs/TASKS.md` | Распределение задач по плану | Сверка с планом и отчётом архитектора |
 | 25.11 | Безруков М. А. | Claude | `pytest.ini`, `requirements.txt`, `clean_install_check.sh` | Исправления, описанные в коммитах `ef1c668`, `cab9543` | Запуск тестов на Python 3.11 и 3.12; скрипт проверен на заглушке; принято автором |
 | 01.12 | Безруков М. А. | ChatGPT | Актуализация статуса после merge PR #8, расширение CI, тестовые фабрики проектных сущностей, Issues #14–#18 | Изменения в ветке `qa/priority-one-2026-12-01` | CI PR проверяет ruff, backend tests на PostgreSQL, Alembic round-trip и frontend build; требуется независимое ревью |
+| 02.12 | Безруков М. А. | ChatGPT | Аудит PR #21/#22; исправление безопасного редактирования ролей и demo seed; решения и реализация Issues #14, #15, #17; обновление тестов, миграции 0005, ADR и спецификации project card | Draft PR #24, ветка `codex/fix-tester-audit-2026-12-02` | Статический diff/схема сверены через GitHub; добавлены PostgreSQL/API/DB/migration tests, но GitHub Actions для актуального head не создал runs/checks; требуется CI и независимое review `aarchiyo` |
 
 ## Найденные проблемы в результатах ИИ
 
