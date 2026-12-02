@@ -58,7 +58,7 @@ function Shell() {
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.id} className={t.id === tab ? "tab active" : "tab"} onClick={() => setTab(t.id)}>
-            {t.label}
+            {t.id === "teams" && activeRole === "founder" ? "Мои проекты" : t.label}
           </button>
         ))}
       </nav>
