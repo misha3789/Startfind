@@ -63,7 +63,7 @@ export default function ProjectForm({ onCreated, onCancel }) {
               <label className="field"><span>Задачи участника</span><textarea rows="3" value={role.tasks ?? ""} onChange={(e) => updateRole(index, "tasks", e.target.value)} /></label>
               <label className="field"><span>Часов в неделю</span><input type="number" min="1" max="40" required value={role.hours_per_week} onChange={(e) => updateRole(index, "hours_per_week", Number(e.target.value))} /></label>
               <label className="field"><span>Количество мест</span><input type="number" min="1" required value={role.places} onChange={(e) => updateRole(index, "places", Number(e.target.value))} /></label>
-              <SkillPicker direction="" onDirectionChange={() => {}} value={role.skills} onChange={(skills) => updateRole(index, "skills", skills)} levelField="required_level" />
+              <SkillPicker direction="" onDirectionChange={() => {}} value={role.skills} onChange={(skills) => updateRole(index, "skills", skills)} levelField="required_level" showDirection={false} />
               {roles.length > 1 && <button type="button" className="link danger-link" onClick={() => setRoles((items) => items.filter((_, i) => i !== index))}>Удалить роль</button>}
             </div>
           ))}
