@@ -46,12 +46,13 @@ export default function ProjectForm({ onCreated, onCancel }) {
       {step === 1 ? (
         <form className="form" onSubmit={next}>
           <label className="field"><span>Название проекта</span><input required maxLength="255" value={project.title} onChange={(e) => updateProject("title", e.target.value)} /></label>
-          <label className="field"><span>Проблема и идея проекта</span><textarea required rows="5" value={project.description} onChange={(e) => updateProject("description", e.target.value)} /></label>
-          <label className="field"><span>Тематика</span><input required value={project.topic} onChange={(e) => updateProject("topic", e.target.value)} placeholder="Например, образование" /></label>
-          <label className="field"><span>Стадия проекта</span><input required value={project.stage} onChange={(e) => updateProject("stage", e.target.value)} placeholder="Например, идея / прототип / MVP" /></label>
+          <label className="field"><span>Проблема и идея проекта</span><textarea required rows="5" maxLength="4000" value={project.description} onChange={(e) => updateProject("description", e.target.value)} />
+          <small className="muted">{project.description.length}/4000 символов</small></label>
+          <label className="field"><span>Тематика</span><input required maxLength="255" value={project.topic} onChange={(e) => updateProject("topic", e.target.value)} placeholder="Например, образование" /></label>
+          <label className="field"><span>Стадия проекта</span><input required maxLength="255" value={project.stage} onChange={(e) => updateProject("stage", e.target.value)} placeholder="Например, идея / прототип / MVP" /></label>
           <ErrorMessage error={error} />
           <button className="primary-button" disabled={busy}>{busy ? "Сохраняем…" : "Далее: роли и навыки"}</button>
-          <button type="button" className="link" onClick={onCancel}>Отмена</button>
+          <button type="button" className="link" onClick={onCancel} disabled={busy}>Отмена</button>
         </form>
       ) : (
         <form className="form" onSubmit={publish}>
@@ -60,17 +61,18 @@ export default function ProjectForm({ onCreated, onCancel }) {
             <div className="role-editor" key={index}>
               <h3>Роль {index + 1}</h3>
               <label className="field"><span>Название роли</span><input required maxLength="255" value={role.title} onChange={(e) => updateRole(index, "title", e.target.value)} placeholder="Например, Python-разработчик" /></label>
-              <label className="field"><span>Задачи участника</span><textarea rows="3" value={role.tasks ?? ""} onChange={(e) => updateRole(index, "tasks", e.target.value)} /></label>
-              <label className="field"><span>Часов в неделю</span><input type="number" min="1" max="40" required value={role.hours_per_week} onChange={(e) => updateRole(index, "hours_per_week", Number(e.target.value))} /></label>
-              <label className="field"><span>Количество мест</span><input type="number" min="1" required value={role.places} onChange={(e) => updateRole(index, "places", Number(e.target.value))} /></label>
+              <label className="field"><span>Задачи участника</span><textarea rows="3" maxLength="2000" value={role.tasks ?? ""} onChange={(e) => updateRole(index, "tasks", e.target.value)} />
+              <small className="muted">{(role.tasks ?? "").length}/2000 символов</small></label>
+              <label className="field"><span>Часов в неделю</span><input type="number" min="1" max="40" step="1" required value={role.hours_per_week} onChange={(e) => updateRole(index, "hours_per_week", Number(e.target.value))} /></label>
+              <label className="field"><span>Количество мест</span><input type="number" min="1" max="100" step="1" required value={role.places} onChange={(e) => updateRole(index, "places", Number(e.target.value))} /></label>
               <SkillPicker direction="" onDirectionChange={() => {}} value={role.skills} onChange={(skills) => updateRole(index, "skills", skills)} levelField="required_level" showDirection={false} />
-              {roles.length > 1 && <button type="button" className="link danger-link" onClick={() => setRoles((items) => items.filter((_, i) => i !== index))}>Удалить роль</button>}
+              {roles.length > 1 && <button type="button" className="link danger-link" onClick={() => setRoles((items) => items.filter((_, i) => i !== index))} disabled={busy}>Удалить роль</button>}
             </div>
           ))}
-          <button type="button" className="link" onClick={() => setRoles((items) => [...items, blankRole()])}>+ Добавить роль</button>
+          <button type="button" className="link" onClick={() => setRoles((items) => [...items, blankRole()])} disabled={busy}>+ Добавить роль</button>
           <ErrorMessage error={error} />
           <button className="primary-button" disabled={busy || roles.some((r) => !r.title.trim() || r.skills.length === 0)}>{busy ? "Публикуем…" : "Сохранить роли и опубликовать"}</button>
-          <button type="button" className="link" onClick={() => setStep(1)}>Назад к описанию</button>
+          <button type="button" className="link" onClick={() => setStep(1)} disabled={busy}>Назад к описанию</button>
         </form>
       )}
     </section>

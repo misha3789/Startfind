@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
+from collections import Counter
 from pathlib import Path
 
 from sqlalchemy import func, select
@@ -23,6 +24,9 @@ from app.models import Skill
 # локально: <репозиторий>/docs/skills.csv; в контейнере docs монтируется в /docs
 DEFAULT_CSV = Path(__file__).resolve().parents[2] / "docs" / "skills.csv"
 REQUIRED_COLUMNS = ("name", "direction")
+EXPECTED_DIRECTIONS = {"Разработка", "Дизайн", "Маркетинг", "Аналитика"}
+MIN_SKILLS_PER_DIRECTION = 10
+MAX_SKILLS_PER_DIRECTION = 15
 
 
 class SeedError(Exception):
@@ -51,6 +55,32 @@ def read_rows(path: Path) -> list[tuple[str, str]]:
     if not rows:
         raise SeedError(f"{path} не содержит навыков")
     return rows
+
+
+def validate_catalog(rows: list[tuple[str, str]]) -> None:
+    """Проверяет полный MVP-каталог: четыре направления и 10–15 навыков в каждом."""
+    counts = Counter(direction for _, direction in rows)
+    actual_directions = set(counts)
+    if actual_directions != EXPECTED_DIRECTIONS:
+        missing = sorted(EXPECTED_DIRECTIONS - actual_directions)
+        unexpected = sorted(actual_directions - EXPECTED_DIRECTIONS)
+        details = []
+        if missing:
+            details.append("отсутствуют: " + ", ".join(missing))
+        if unexpected:
+            details.append("неизвестные: " + ", ".join(unexpected))
+        raise SeedError("неверный список направлений (" + "; ".join(details) + ")")
+    invalid = {
+        direction: count
+        for direction, count in counts.items()
+        if not MIN_SKILLS_PER_DIRECTION <= count <= MAX_SKILLS_PER_DIRECTION
+    }
+    if invalid:
+        details = ", ".join(f"{direction}: {count}" for direction, count in sorted(invalid.items()))
+        raise SeedError(
+            f"в каждом направлении должно быть {MIN_SKILLS_PER_DIRECTION}–"
+            f"{MAX_SKILLS_PER_DIRECTION} навыков; сейчас: {details}"
+        )
 
 
 def seed(session: Session, rows: list[tuple[str, str]], *, dry_run: bool = False) -> dict[str, int]:
@@ -82,6 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         rows = read_rows(args.csv)
+        validate_catalog(rows)
     except SeedError as exc:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return 1
