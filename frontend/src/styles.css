@@ -26,3 +26,25 @@ main.content:first-child { padding-top: calc(16px + env(safe-area-inset-top, 0px
 .card { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; margin: 8px 0; padding: 14px; border-radius: 12px; border: 1px solid rgba(128,128,128,.4); background: none; color: var(--text); font-size: 16px; }
 .card:disabled { opacity: .6; }
 .link { background: none; border: 0; color: var(--btn); padding: 12px 0; }
+
+
+/* Forms and catalogue picker */
+.form { display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 7px; margin: 12px 0; font-size: 14px; }
+.field input, .field select, .field textarea, .skill-picker select, .skill-picker input {
+  width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid rgba(128,128,128,.45);
+  border-radius: 9px; background: var(--bg); color: var(--text); font: inherit;
+}
+.field textarea { resize: vertical; }
+.helper { font-size: 13px; margin: 5px 0; }
+.suggestions { display: flex; flex-direction: column; border: 1px solid rgba(128,128,128,.3); border-radius: 10px; overflow: hidden; }
+.suggestion { display: flex; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 0; border-bottom: 1px solid rgba(128,128,128,.2); background: var(--bg); color: var(--text); text-align: left; }
+.suggestion:last-child { border-bottom: 0; }
+.suggestion small { color: var(--hint); }
+.selected-skills { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.selected-skill { display: grid; grid-template-columns: minmax(0,1fr) minmax(110px, .8fr) auto; gap: 8px; align-items: center; padding: 9px; border: 1px solid rgba(128,128,128,.25); border-radius: 9px; font-size: 13px; }
+.danger-link { color: #c33; padding: 5px; }
+.primary-button { border: 0; border-radius: 10px; background: var(--btn); color: var(--btn-text); padding: 13px 16px; font-weight: 600; }
+.primary-button:disabled { opacity: .55; }
+.success-message { color: #16834a; font-size: 14px; }
+@media (max-width: 380px) { .selected-skill { grid-template-columns: 1fr; } }
