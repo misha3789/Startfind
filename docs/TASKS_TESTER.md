@@ -32,10 +32,10 @@
 
 | Issue | Что осталось |
 |---|---|
-| [#14](https://github.com/misha3789/Startfind/issues/14) — часы в неделю | Менеджер/архитектор утверждают диапазоны отдельно для профиля и роли; профиль допускает 0, а API роли — 1–40. |
-| [#15](https://github.com/misha3789/Startfind/issues/15) — portfolio | Требуется решение URL или свободный текст, схемы, max length и семантика пустой строки/null. |
+| [#14](https://github.com/misha3789/Startfind/issues/14) — часы в неделю | Решение выбрано: профиль 0–40, роль 1–40; реализация, миграция и тесты — в PR #24. Закрывать после CI/review/merge. |
+| [#15](https://github.com/misha3789/Startfind/issues/15) — portfolio | Решение выбрано: необязательный HTTPS URL до 2048 символов, blank → null; реализация и тесты — в PR #24. Закрывать после CI/review/merge. |
 | [#16](https://github.com/misha3789/Startfind/issues/16) — whitespace-only direction | Закрывается этим PR как исправление исходного дефекта; отдельное решение о whitelist — Issue #23. |
-| [#17](https://github.com/misha3789/Startfind/issues/17) — поля FR-06 | topic и places реализованы в PR #22, но полного docs/project-card.md и правил остальных полей FR-06 пока нет. |
+| [#17](https://github.com/misha3789/Startfind/issues/17) — поля FR-06 | Спецификация `docs/project-card.md`, лимиты, контракт, миграция и тесты добавлены в PR #24. Закрывать после CI/review/merge. |
 | [#18](https://github.com/misha3789/Startfind/issues/18) — каталог навыков | В CSV 12 строк, по 3 на направление; нужно утвердить 10–15 на каждое. |
 | [#23](https://github.com/misha3789/Startfind/issues/23) — whitelist направлений | Follow-up: решить, обязано ли направление профиля совпадать с GET /directions, и как обрабатывать неизвестные значения. |
 
@@ -43,7 +43,7 @@
 
 ## Что ещё нужно от тестировщика
 
-- Проверить новый Draft PR по зелёному CI: pytest/PostgreSQL, Ruff, Alembic round-trip, frontend build, security и clean-install.
+- Проверить новый Draft PR #24 по зелёному CI: pytest/PostgreSQL, Ruff, Alembic round-trip (включая migration 0005), frontend build, security и clean-install.
 - Убедиться, что тесты подтверждают сохранность Application и TeamMember, а не только успешный HTTP-ответ.
 - После решения по Issue #23 добавить тесты на известное/неизвестное направление.
 - Попросить независимого участника сделать review PR #21/#22 и текущего Draft PR; отсутствие review нельзя заменить сообщением об успешном CI.
@@ -54,3 +54,4 @@
 - BotFather, URL Telegram Mini App, deploy, ежедневный pg_dump и frontend-экраны не доказываются только кодом репозитория.
 - Менеджерские задачи — backlog 19 Must, MVP scope, проектная карточка, каталог навыков и интерфейсы — остаются его зоной ответственности.
 - Demo seed не запускался на production/реальной БД; сначала проверить --dry-run на отдельной тестовой БД.
+- Миграция 0005 намеренно останавливается, если в БД найдены старые значения за новыми пределами; перед обновлением реального стенда проверить preflight и согласованно исправить записи.
