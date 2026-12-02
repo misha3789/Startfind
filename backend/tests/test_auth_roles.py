@@ -1,4 +1,6 @@
 """Дни 7–8. Вход и выбор роли: ИС-01…ИС-03 и ИС-05…ИС-06 через HTTP API."""
+from urllib.parse import parse_qsl, urlencode
+
 from sqlalchemy import func
 
 from app.access import get_or_create_user
@@ -14,7 +16,14 @@ def count(session, model):
 
 # ---- ИС-01 -----------------------------------------------------------------------
 def test_is01_invalid_signature_gives_401(client, session):
-    bad = make_init_data()[:-2] + "00"
+    signed = make_init_data()
+    fields = dict(parse_qsl(signed))
+    valid_signature = fields["hash"]
+    first_digit = "0" if valid_signature[0] != "0" else "1"
+    fields["hash"] = first_digit + valid_signature[1:]
+    bad = urlencode(fields)
+    assert fields["hash"] != valid_signature
+
     r = client.post("/auth/telegram", headers={"Authorization": "tma " + bad})
     assert r.status_code == 401 and r.json()["code"] == "AUTH_INVALID_INIT_DATA"
     assert count(session, User) == 0                       # сессия и пользователь не создаются

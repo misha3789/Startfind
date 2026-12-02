@@ -4,9 +4,15 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "stand_checklist.sh"
 GIT = shutil.which("git")
 BASH = shutil.which("bash")
+pytestmark = pytest.mark.skipif(
+    GIT is None or BASH is None,
+    reason="offline stand-checklist tests require git and bash",
+)
 
 
 def git(repo: Path, *args: str) -> None:
