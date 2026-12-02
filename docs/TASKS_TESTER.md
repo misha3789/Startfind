@@ -1,58 +1,51 @@
 # Тестировщик — актуальный статус на 02.12.2026
 
-**Основная ветка:** main, HEAD 09fe679ae45b510a6ed52abfd0bb46dc46684b94.  
-**Рабочая ветка аудита:** codex/fix-tester-audit-2026-12-02; изменения предлагаются отдельным Draft PR, без прямых изменений main.
+**Основная ветка:** `main`. PR #21, #22 и #24 влиты.
+**Последнее слияние аудита:** PR [#24](https://github.com/misha3789/Startfind/pull/24), merge commit `f0c4b4de65e8daa92e2617a796f1edee89df40a3`.
 
 ## Состояние интеграции и CI
 
-- PR [#21](https://github.com/misha3789/Startfind/pull/21) влит с merge commit 23ef92be76890f50716df789534294be51496be3.
-- PR [#22](https://github.com/misha3789/Startfind/pull/22) влит с merge commit 09fe679ae45b510a6ed52abfd0bb46dc46684b94.
-- На PR #21 CI run [#92](https://github.com/misha3789/Startfind/actions/runs/46683108409) прошёл: 202 passed, 8 skipped, 2 xfailed, 1 warning; PostgreSQL tests, Ruff, Alembic round-trip, frontend build, Bandit, pip-audit и clean-install успешны.
-- На PR #22 CI run [#93](https://github.com/misha3789/Startfind/actions/runs/46853257337) прошёл: 201 passed, 8 skipped, 2 xfailed, 1 warning; видны jobs tests и security, clean-install отдельно не подтверждён.
-- Полный интегрированный прогон на итоговом merge SHA 09fe679... ранее не был подтверждён. Новый Draft PR должен проверить объединённый код.
-- Для PR #21 и #22 опубликованные GitHub Reviews не обнаружены. CI не заменяет независимую проверку другого участника.
+- PR [#21](https://github.com/misha3789/Startfind/pull/21) влит: demo seed, clean-install job, проверки и обновления тестовой инфраструктуры.
+- PR [#22](https://github.com/misha3789/Startfind/pull/22) влит: модели, миграции и Project API.
+- PR [#24](https://github.com/misha3789/Startfind/pull/24) влит: аудитные исправления ролей и demo seed, решения/реализация Issues #14–#17, миграция 0005 и тестовая документация.
+- Последний ранее подтверждённый CI [#95](https://github.com/misha3789/Startfind/actions/runs/46932442692) завершился success на старом SHA `09fe679ae45b510a6ed52abfd0bb46dc46684b94`, то есть **до** merge PR #24. Он не подтверждает текущий код после PR #24.
+- В CI #95 все три job завершились успешно: `tests`, `security`, `clean-install`; pytest: 212 passed, 8 skipped, 2 xfailed, 1 warning. Ruff, frontend build, Bandit, pip-audit и чистая установка прошли. Round-trip Alembic в этом запуске показал только ревизии 0001–0004; миграция 0005 в тот запуск не входила.
+- В workflow добавлена явная проверка единственной head-ревизии Alembic `0005` и текущей ревизии после upgrade. Версии GitHub Actions обновлены до Node 24-совместимых выпусков. Новый push в `main` должен запустить полный CI уже на объединённом коде; его результат фиксируется отдельно и не считается успешным заранее.
+- Для PR #24 опубликованных GitHub Reviews не обнаружено. Независимая post-merge проверка остаётся отдельным пунктом DoD.
 
 ## Что уже находится в main из работы тестировщика
 
-- backend/scripts/seed_demo.py: 20 демо-пользователей/профилей, 5 проектов, 15 ролей; защита reserved Telegram ID, транзакционность, dry-run, идемпотентность и проверки связей навыков.
-- Детерминированный негативный тест Telegram Init Data: подпись гарантированно меняется, вместо потенциально совпадающей замены суффикса.
-- Отдельный clean-install CI job: fresh clone выбранного ref, Docker Compose, health-check, backend tests и cleanup.
-- Ruff, PostgreSQL pytest, миграционный round-trip, frontend build, Bandit и pip-audit в CI.
-- Матрицы тестов и открытых решений в docs/testing/.
+- FastAPI-приложение, `/health`, единый формат ошибок, Telegram Init Data, вход, роли и проверки доступа/владения.
+- Набор API/DB тестов для авторизации, ролей, профиля, навыков, удаления аккаунта и проектов.
+- Demo seed с транзакционностью, dry-run, идемпотентностью и проверками связей.
+- CI: Ruff, PostgreSQL pytest, Alembic migration round-trip, frontend build, Bandit, pip-audit и clean-install.
+- Static review, acceptance criteria, Must-матрица, проектные кейсы, error catalog и regression-документация.
+- PR #24 исправил опасную замену ProjectRole при PATCH: сохраняются ID и связанные Application/TeamMember; удаление связанной роли отклоняется.
+- PR #24 синхронизировал ограничения профиля/роли/карточки проекта и добавил миграцию 0005 с preflight существующих данных.
 
-## Итог аудита и исправления в текущей ветке
+## Issues
 
-1. **Потеря откликов и состава команды при PATCH ролей.** Старый _replace_roles() удалял все ProjectRole и создавал заново, а FK applications.project_role_id и team_members.project_role_id имеют ON DELETE CASCADE. В этой ветке роли обновляются по ID; для старых клиентов без ID сохраняется совместимость через сопоставление по порядку. Удаление роли с участниками или откликами отклоняется отдельными кодами ошибок. Добавлены интеграционные проверки сохранности ссылок и атомарного отказа удаления.
-2. **Несовместимые демо-проекты после добавления FR-06-полей.** Seed теперь записывает непустую topic и устанавливает last_activity_confirmation только если timestamp отсутствует. Повторный запуск не продлевает срок видимости старого проекта. Добавлены проверки данных и публичной видимости.
-3. **Пробельное направление профиля.** direction нормализуется через trim; пустая/пробельная строка отклоняется. XFAIL снят и превращён в обычный регрессионный тест. Решение о whitelist допустимых направлений вынесено отдельно в Issue #23.
-4. **Решения #14/#15/#17.** В PR #24 зафиксированы профиль 0–40 и роль 1–40 часов; optional HTTPS portfolio до 2048 символов; спецификация карточки проекта и ограничения description/tasks/places; migration 0005 выполняет preflight и не переписывает несовместимые старые данные.
-4. **Границы актуальности проекта.** Добавлены проверки за секунду до, точно на границе и через секунду после 14/15 дней.
-5. **Актуализация тестовой документации.** Матрица Must, статус тестировщика, проектные кейсы и pending-decisions обновлены с учётом PR #21/#22 и текущего Project API.
-
-## Открытые Issues
-
-| Issue | Что осталось |
+| Issue | Состояние |
 |---|---|
-| [#14](https://github.com/misha3789/Startfind/issues/14) — часы в неделю | Профиль 0–40, роль 1–40; код, migration 0005 и тесты подготовлены в PR #24. Оставить открытой до CI/review/merge. |
-| [#15](https://github.com/misha3789/Startfind/issues/15) — portfolio | Необязательный HTTPS URL до 2048 символов, null/blank → null; код и тесты подготовлены в PR #24. Оставить открытой до CI/review/merge. |
-| [#16](https://github.com/misha3789/Startfind/issues/16) — whitespace-only direction | Исправление trim/пустой строки в PR #24; закроется автоматически после merge. Whitelist отдельно в Issue #23. |
-| [#17](https://github.com/misha3789/Startfind/issues/17) — поля FR-06 | `docs/project-card.md`, лимиты, data contract v1.2, migration 0005 и тесты подготовлены в PR #24. Оставить открытой до CI/review/merge. |
-| [#18](https://github.com/misha3789/Startfind/issues/18) — каталог навыков | Намеренно оставлено невыполненным: 12 навыков всего, план требует 10–15 на каждое направление. |
-| [#23](https://github.com/misha3789/Startfind/issues/23) — whitelist направлений | Открыта: требуется решение о whitelist `GET /directions` и обработке неизвестных направлений. |
+| [#14](https://github.com/misha3789/Startfind/issues/14) — диапазон часов | Закрыта после merge PR #24. Профиль 0–40, роль 1–40. |
+| [#15](https://github.com/misha3789/Startfind/issues/15) — portfolio | Закрыта после merge PR #24. Необязательный HTTPS URL до 2048 символов; blank/null → null. |
+| [#16](https://github.com/misha3789/Startfind/issues/16) — whitespace-only direction | Закрыта после merge PR #24. Пробельная строка после trim отклоняется. |
+| [#17](https://github.com/misha3789/Startfind/issues/17) — поля FR-06 | Закрыта после merge PR #24; спецификация — `docs/project-card.md`. |
+| [#18](https://github.com/misha3789/Startfind/issues/18) — каталог навыков | **Оставлена открытой и невыполненной по просьбе пользователя.** В каталоге 12 навыков всего; требуется 10–15 на каждое направление. |
+| [#23](https://github.com/misha3789/Startfind/issues/23) — whitelist direction | Открыта: требуется продуктовое решение архитектора/менеджера о допустимых направлениях. |
 
-Исторические Issues #9–#13 оформлялись как дефекты, уже исправленные до этого аудита; повторно закрывать их не требуется.
+Исторические Issues #9–#13 и #3 уже закрыты ранее.
 
-## Что ещё нужно от тестировщика
+## Что ещё относится к тестировщику
 
-- Проверить новый Draft PR #24 по зелёному CI: pytest/PostgreSQL, Ruff, Alembic round-trip (включая migration 0005), frontend build, security и clean-install.
-- Убедиться, что тесты подтверждают сохранность Application и TeamMember, а не только успешный HTTP-ответ.
-- После решения по Issue #23 добавить тесты на известное/неизвестное направление.
-- Попросить независимого участника сделать review PR #21/#22 и текущего Draft PR; отсутствие review нельзя заменить сообщением об успешном CI.
+1. Убедиться, что новый CI на текущем `main` завершается success, включая проверку Alembic head/current `0005`.
+2. Выполнить реальный smoke теста стенда. Для него нужны HTTPS `STAND_URL` и, для авторизованного сценария, `SMOKE_INIT_DATA`; в текущем окружении этих значений нет.
+3. Получить независимую post-merge проверку PR #24 и зафиксировать замечания/результат. CI не заменяет review.
+4. Перед обновлением настоящего стенда проверить preflight миграции 0005 на копии его БД: миграция намеренно остановится, если существующие данные противоречат новым ограничениям; старые записи автоматически не переписываются.
+5. Проверить настройку branch protection для `main` в GitHub Settings. Через доступную интеграцию запрос настроек получил 403, поэтому состояние защиты ветки достоверно не установлено.
 
-## Ограничения, которые нельзя объявлять выполненными
+## Что нельзя объявлять выполненным по одному репозиторию
 
-- Реальный smoke на стенде требует HTTPS STAND_URL и, для авторизации, SMOKE_INIT_DATA.
-- BotFather, URL Telegram Mini App, deploy, ежедневный pg_dump и frontend-экраны не доказываются только кодом репозитория.
-- Менеджерские задачи — backlog 19 Must, MVP scope, проектная карточка, каталог навыков и интерфейсы — остаются его зоной ответственности.
-- Demo seed не запускался на production/реальной БД; сначала проверить --dry-run на отдельной тестовой БД.
-- Миграция 0005 намеренно останавливается, если в БД найдены старые значения за новыми пределами; перед обновлением реального стенда проверить preflight и согласованно исправить записи.
+- Реальный сетевой smoke, Telegram Mini App URL, BotFather, deploy и ежедневный `pg_dump` требуют доступа к реальному стенду/боту.
+- Полные frontend-экраны, backlog, финальный каталог навыков и интерфейсы остаются задачами менеджера, а не незакрытой частью тестировщика.
+- Issue #18 намеренно не закрывать без согласованных названий и нужного числа навыков на каждое направление.

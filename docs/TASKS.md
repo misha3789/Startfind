@@ -5,17 +5,19 @@
 
 ## Актуальный статус на 02.12.2026
 
-**Основная ветка:** `main`, HEAD `09fe679ae45b510a6ed52abfd0bb46dc46684b94`.
+**Основная ветка:** `main`; PR #21, #22 и #24 влиты. Последнее слияние — PR [#24](https://github.com/misha3789/Startfind/pull/24), merge commit `f0c4b4de65e8daa92e2617a796f1edee89df40a3`.
 
 | Роль | Фактический результат | Что ещё не подтверждено / остаётся |
 |---|---|---|
-| Тестировщик | PR [#21](https://github.com/misha3789/Startfind/pull/21) влит: demo seed, clean-install job, проверки и обновления тестовой инфраструктуры. CI #92 прошёл (202 passed, 8 skipped, 2 xfailed, 1 warning). | Независимые Reviews для PR #21 не опубликованы. Аудитные исправления и обновления тестовых документов оформлены отдельным Draft PR [#24](https://github.com/misha3789/Startfind/pull/24); для него GitHub пока не создал workflow runs/checks. |
-| Архитектор | PR [#22](https://github.com/misha3789/Startfind/pull/22) влит: модели/миграция и Project API. CI #93 прошёл (201 passed, 8 skipped, 2 xfailed, 1 warning). | Независимый Review PR #22 не опубликован. Решения #14, #15 и #17 подготовлены в Draft PR #24; #18 оставлена открытой, Issue #23 ожидает решения по whitelist direction. |
-| Менеджер | В репозитории есть React/Vite-каркас, Docker Compose, заглушки навигации и ErrorMessage. | Полные frontend-экраны профиля/каталога/проекта, backlog 19 Must + MVP scope, полный каталог 10–15 навыков на направление, проверка BotFather/mini-app URL и реального HTTPS стенда в репозитории не подтверждены. Спецификация карточки проекта подготовлена в PR #24. |
+| Тестировщик | PR #21 и #24 влиты: demo seed, CI clean-install, тестовая инфраструктура, аудит безопасного PATCH ролей, исправления seed, тесты и решения Issues #14–#17. | CI #95 был зелёным, но запущен на старом SHA до PR #24. Нужен свежий CI на текущем main, включая явную проверку migration 0005; нужен независимый post-merge review и реальный smoke стенда. |
+| Архитектор | PR #22 и #24 влиты: SQLAlchemy-модели, Alembic, Skills/Profile API, Project API, ограничения карточки проекта и миграция 0005. | Issue #23 требует согласовать whitelist `direction`; миграцию 0005 надо проверить на копии реальной БД перед выкладкой. |
+| Менеджер | В репозитории есть React/Vite-каркас, Docker Compose, заглушки навигации и ErrorMessage; спецификация карточки проекта находится в `docs/project-card.md`. | Полные frontend-экраны профиля/каталога/проекта, backlog 19 Must + MVP scope, полный каталог 10–15 навыков на направление, проверка BotFather/mini-app URL и реального HTTPS стенда в репозитории не подтверждены. |
 
-PR #21 и #22 влиты, но в опубликованных GitHub Reviews независимые проверки не обнаружены. CI не заменяет review. Для PR #24 заявлено автоматическое закрытие Issue #16 после merge; отдельное продуктовое решение по whitelist направлений зарегистрировано в [Issue #23](https://github.com/misha3789/Startfind/issues/23). Issues #14, #15 и #17 решены в Draft PR #24 и закроются после CI/review/merge; #18 оставлена невыполненной и открытой. Issues #9–#13 и #3 уже закрыты ранее.
+PR #24 закрыл Issues [#14](https://github.com/misha3789/Startfind/issues/14), [#15](https://github.com/misha3789/Startfind/issues/15), [#16](https://github.com/misha3789/Startfind/issues/16) и [#17](https://github.com/misha3789/Startfind/issues/17). Issue [#18](https://github.com/misha3789/Startfind/issues/18) намеренно оставлена открытой и невыполненной по просьбе пользователя. Issue [#23](https://github.com/misha3789/Startfind/issues/23) остаётся открытой до решения по допустимым направлениям.
 
-Чекбоксы в историческом плане ниже сохраняют исходное распределение работ и не должны читаться как актуальный автоматический отчёт о статусе. Для текущей приёмки использовать таблицу выше и документы `docs/TASKS_TESTER.md`, `docs/testing/must-test-matrix-2026-11-30.md` и `docs/testing/pending-decisions-test-matrix.md`.
+**Важное уточнение по CI:** run [#95](https://github.com/misha3789/Startfind/actions/runs/46932442692) завершился успешно на SHA `09fe679ae45b510a6ed52abfd0bb46dc46684b94`, до merge PR #24. Поэтому он не подтверждает merge SHA PR #24 и миграцию 0005. В workflow добавлена проверка, что единственная head-ревизия Alembic — `0005`, и что upgrade действительно оставляет БД на `0005`; результат нового запуска на `main` нужно проверить отдельно.
+
+Чекбоксы в историческом плане ниже сохраняют исходное распределение работ и не должны читаться как актуальный автоматический отчёт о статусе. Для текущей приёмки использовать `docs/TASKS_TESTER.md`, `docs/testing/must-test-matrix-2026-11-30.md` и `docs/testing/pending-decisions-test-matrix.md`.
 
 **9 задач (по 3 на человека):**
 Архитектор — модели, Alembic, Skills/Profile API.

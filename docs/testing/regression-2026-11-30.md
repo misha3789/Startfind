@@ -64,3 +64,13 @@ GitHub Actions:
 - Поэтому исторические пункты выше «Project API отсутствует» и «seed зависит от отсутствующего Project API» больше не являются текущим состоянием. Сейчас есть создание, редактирование, публикация, чтение по ID, список проектов владельца и подтверждение актуальности; публичный endpoint discovery и HTTP Application workflow по-прежнему не найдены.
 - PR [#24](https://github.com/misha3789/Startfind/pull/24) содержит дополнительные исправления целостности ролей/demo seed и принятые в этой ветке решения по Issues #14/#15/#17. Он остаётся Draft; на актуальном head GitHub не показывает workflow runs/checks. Результаты CI для PR #24 не заявляются.
 - Issue #18 (каталог навыков) остаётся открытой: 12 навыков всего вместо 10–15 на каждое направление. Реальный smoke стенда по-прежнему ждёт HTTPS `STAND_URL` и, для авторизации, `SMOKE_INIT_DATA`.
+
+
+## Обновление 02.12.2026 — merge PR #24 и состояние приёмки
+
+- PR [#24](https://github.com/misha3789/Startfind/pull/24) влит в `main`, merge commit `f0c4b4de65e8daa92e2617a796f1edee89df40a3`.
+- В main включены безопасное обновление ProjectRole без потери связей Application/TeamMember, исправление demo seed, trim/валидация direction, решения Issues #14/#15/#17, миграция 0005, спецификация карточки и регрессионные тесты.
+- Issues #14, #15, #16 и #17 автоматически закрыты при merge PR #24. Issue #18 намеренно оставлена открытой и невыполненной; Issue #23 остаётся открытой до решения whitelist направлений.
+- Последний ранее подтверждённый CI [#95](https://github.com/misha3789/Startfind/actions/runs/46932442692) имел head SHA `09fe679ae45b510a6ed52abfd0bb46dc46684b94` и был завершён до merge PR #24. Несмотря на success, он не проверял merge commit PR #24 и не запускал migration 0005.
+- CI workflow дополнен проверкой, что единственная Alembic head revision равна `0005`, и проверкой текущей ревизии после полного upgrade / downgrade / upgrade. Свежий запуск на новом main commit нужен для подтверждения.
+- Независимое post-merge review PR #24 не найдено. Реальный smoke стенда не выполнен: требуются HTTPS `STAND_URL` и, для входа, `SMOKE_INIT_DATA`.
