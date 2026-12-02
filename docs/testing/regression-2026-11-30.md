@@ -74,3 +74,6 @@ GitHub Actions:
 - Последний ранее подтверждённый CI [#95](https://github.com/misha3789/Startfind/actions/runs/46932442692) имел head SHA `09fe679ae45b510a6ed52abfd0bb46dc46684b94` и был завершён до merge PR #24. Несмотря на success, он не проверял merge commit PR #24 и не запускал migration 0005.
 - CI workflow дополнен проверкой, что единственная Alembic head revision равна `0005`, и проверкой текущей ревизии после полного upgrade / downgrade / upgrade. Свежий запуск на новом main commit нужен для подтверждения.
 - Независимое post-merge review PR #24 не найдено. Реальный smoke стенда не выполнен: требуются HTTPS `STAND_URL` и, для входа, `SMOKE_INIT_DATA`.
+
+
+- В CI PR #24 run [#101](https://github.com/misha3789/Startfind/actions/runs/46941608947) job `tests` завершился ошибкой Ruff: две строки SQL CHECK превысили 120 символов и тестовая lambda не связывала переменную цикла. Исправления внесены непосредственно в `main` после merge PR #24; свежий run на исправленном commit требуется для окончательной проверки.

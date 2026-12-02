@@ -270,7 +270,7 @@ def test_freshness_exact_second_boundaries(client, login, session, app):
     )
     for offset, expected_status, expected_confirmation in checks:
         fixed_now = BASE_TIME + offset
-        app.dependency_overrides[utc_now] = lambda: fixed_now
+        app.dependency_overrides[utc_now] = lambda fixed_now=fixed_now: fixed_now
         response = client.get(f"/projects/{project['id']}", headers=viewer)
         assert response.status_code == expected_status
         if expected_status == 200:
