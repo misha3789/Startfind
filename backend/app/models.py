@@ -51,7 +51,16 @@ class SpecialistProfile(Base):
     __tablename__ = "specialist_profiles"
     __table_args__ = (
         UniqueConstraint("user_id", name="uq_specialist_profiles_user_id"),
-        CheckConstraint("hours_per_week >= 0", name="ck_specialist_profiles_hours_per_week"),
+        CheckConstraint(
+            "hours_per_week >= 0 AND hours_per_week <= 40",
+            name="ck_specialist_profiles_hours_per_week",
+        ),
+        CheckConstraint(
+            "portfolio IS NULL OR (length(portfolio) <= 2048 "
+            "AND length(trim(portfolio)) > 0 "
+            "AND lower(substr(portfolio, 1, 8)) = 'https://')",
+            name="ck_specialist_profiles_portfolio_https",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -94,6 +103,10 @@ class Project(Base):
     __table_args__ = (
         CheckConstraint("status IN ('draft', 'active', 'completed', 'archived')", name="ck_projects_status"),
         CheckConstraint("recruitment_status IN ('draft', 'open', 'closed')", name="ck_projects_recruitment_status"),
+        CheckConstraint(
+            "description IS NULL OR length(description) <= 4000",
+            name="ck_projects_description_length",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -116,8 +129,16 @@ class Project(Base):
 class ProjectRole(Base):
     __tablename__ = "project_roles"
     __table_args__ = (
-        CheckConstraint("hours_per_week >= 0", name="ck_project_roles_hours_per_week"),
+        CheckConstraint(
+            "hours_per_week >= 1 AND hours_per_week <= 40",
+            name="ck_project_roles_hours_per_week",
+        ),
         CheckConstraint("places >= 1", name="ck_project_roles_places"),
+        CheckConstraint("places <= 100", name="ck_project_roles_places_max"),
+        CheckConstraint(
+            "tasks IS NULL OR length(tasks) <= 2000",
+            name="ck_project_roles_tasks_length",
+        ),
         CheckConstraint("status IN ('open', 'closed')", name="ck_project_roles_status"),
     )
 
@@ -125,7 +146,7 @@ class ProjectRole(Base):
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     tasks: Mapped[str | None] = mapped_column(Text)
-    hours_per_week: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    hours_per_week: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     places: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="open", server_default="open")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

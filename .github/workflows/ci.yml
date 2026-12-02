@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,9 +32,9 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -52,15 +53,25 @@ jobs:
         run: |
           dropdb -h localhost -U startfind --if-exists startfind_migrations
           createdb -h localhost -U startfind startfind_migrations
+          python - <<'PY'
+          from alembic.config import Config
+          from alembic.script import ScriptDirectory
+
+          heads = ScriptDirectory.from_config(Config("alembic.ini")).get_heads()
+          if heads != ["0005"]:
+              raise SystemExit(f"Expected a single Alembic head ['0005'], got {heads!r}")
+          PY
           alembic upgrade head
+          alembic current | grep -q '0005'
           alembic downgrade base
           alembic upgrade head
+          alembic current | grep -q '0005'
           dropdb -h localhost -U startfind startfind_migrations
 
       - name: Backend tests (PostgreSQL)
         run: pytest
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
           cache: npm
@@ -81,7 +92,7 @@ jobs:
       CLEAN_INSTALL_REPO: ${{ github.event.pull_request.head.repo.clone_url || format('{0}/{1}.git', github.server_url, github.repository) }}
       CLEAN_INSTALL_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify Docker Compose
         run: docker compose version
       - name: Clean install from a fresh clone
@@ -93,8 +104,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install pinned security scanners

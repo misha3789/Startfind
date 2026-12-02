@@ -4,7 +4,16 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 
 from app.api.projects import utc_now
-from app.models import Project, ProjectRole, RoleSkill, Skill
+from app.models import (
+    Application,
+    Project,
+    ProjectRole,
+    RoleSkill,
+    Skill,
+    SpecialistProfile,
+    TeamMember,
+    User,
+)
 
 
 BASE_TIME = datetime(2026, 12, 1, 12, tzinfo=UTC)
@@ -103,7 +112,7 @@ def test_create_is_atomic_and_rejects_unknown_or_duplicate_skill(client, login, 
     assert session.scalar(select(func.count()).select_from(Project)) == 0
 
 
-def test_update_own_project_replaces_roles_atomically(client, login, session):
+def test_update_own_project_updates_roles_in_place(client, login, session):
     skills = add_skills(session)
     headers = founder(client, login)
     project = create(client, headers, complete_project(skills))
@@ -125,8 +134,147 @@ def test_update_own_project_replaces_roles_atomically(client, login, session):
     assert response.status_code == 200
     assert response.json()["title"] == "Новый StartFind"
     assert [role["title"] for role in response.json()["roles"]] == ["Дизайнер"]
+    assert response.json()["roles"][0]["id"] == project["roles"][0]["id"]
     assert session.scalar(select(func.count()).select_from(ProjectRole)) == 1
     assert session.scalar(select(func.count()).select_from(RoleSkill)) == 1
+
+
+
+
+def test_update_adds_new_role_without_replacing_existing_role(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+    project = create(client, owner, complete_project(skills))
+    existing_role_id = project["roles"][0]["id"]
+
+    response = client.patch(
+        f"/projects/{project['id']}",
+        json={
+            "roles": [
+                {
+                    "id": existing_role_id,
+                    "title": "Backend-разработчик",
+                    "tasks": "API и база данных",
+                    "hours_per_week": 10,
+                    "places": 2,
+                    "skills": [{"skill_id": skills[0].id, "required_level": "advanced"}],
+                },
+                {
+                    "title": "Дизайнер",
+                    "tasks": "Интерфейс и макеты",
+                    "hours_per_week": 6,
+                    "places": 1,
+                    "skills": [{"skill_id": skills[1].id, "required_level": "confident"}],
+                },
+            ]
+        },
+        headers=owner,
+    )
+
+    assert response.status_code == 200, response.text
+    roles = response.json()["roles"]
+    assert len(roles) == 2
+    assert roles[0]["id"] == existing_role_id
+    assert roles[1]["id"] != existing_role_id
+    assert roles[1]["title"] == "Дизайнер"
+
+
+def test_role_update_preserves_applications_and_team_members_and_blocks_deletion(
+    client, login, session
+):
+    skills = add_skills(session)
+    owner = founder(client, login)
+    project = create(client, owner, complete_project(skills))
+    role_id = project["roles"][0]["id"]
+
+    specialist_user = User(telegram_id=3003, name="Specialist", status="active")
+    session.add(specialist_user)
+    session.flush()
+    profile = SpecialistProfile(user_id=specialist_user.id, direction="Разработка", hours_per_week=5)
+    session.add(profile)
+    session.flush()
+    application = Application(specialist_profile_id=profile.id, project_role_id=role_id)
+    member = TeamMember(
+        project_id=project["id"],
+        project_role_id=role_id,
+        specialist_profile_id=profile.id,
+    )
+    session.add_all([application, member])
+    session.commit()
+    application_id = application.id
+    member_id = member.id
+
+    # Legacy clients omit role IDs; matching by order must still preserve the row.
+    response = client.patch(
+        f"/projects/{project['id']}",
+        json={
+            "title": "Сохранённый проект",
+            "roles": [{
+                "title": "Ведущий backend-разработчик",
+                "tasks": "Поддерживать API",
+                "hours_per_week": 12,
+                "places": 2,
+                "skills": [{"skill_id": skills[0].id, "required_level": "advanced"}],
+            }],
+        },
+        headers=owner,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["roles"][0]["id"] == role_id
+    session.expire_all()
+    assert session.get(Application, application_id) is not None
+    assert session.get(TeamMember, member_id) is not None
+
+    # Deletion with active members is rejected and the whole PATCH rolls back.
+    blocked_members = client.patch(
+        f"/projects/{project['id']}",
+        json={"title": "Не должно сохраниться", "roles": []},
+        headers=owner,
+    )
+    assert blocked_members.status_code == 409
+    assert blocked_members.json()["code"] == "RULE_ROLE_HAS_MEMBERS"
+    session.expire_all()
+    assert session.get(Project, project["id"]).title == "Сохранённый проект"
+    assert session.get(Application, application_id) is not None
+    assert session.get(TeamMember, member_id) is not None
+
+    session.delete(session.get(TeamMember, member_id))
+    session.commit()
+    blocked_applications = client.patch(
+        f"/projects/{project['id']}",
+        json={"roles": []},
+        headers=owner,
+    )
+    assert blocked_applications.status_code == 409
+    assert blocked_applications.json()["code"] == "RULE_ROLE_HAS_APPLICATIONS"
+    session.expire_all()
+    assert session.get(Application, application_id) is not None
+    assert session.get(ProjectRole, role_id) is not None
+
+
+def test_freshness_exact_second_boundaries(client, login, session, app):
+    skills = add_skills(session)
+    owner = founder(client, login)
+    viewer = login(tg_id=4004, name="Viewer")
+    app.dependency_overrides[utc_now] = lambda: BASE_TIME
+    project = create(client, owner, complete_project(skills))
+    publish(client, owner, project["id"])
+
+    checks = (
+        (timedelta(days=14) - timedelta(seconds=1), 200, False),
+        (timedelta(days=14), 200, True),
+        (timedelta(days=14) + timedelta(seconds=1), 200, True),
+        (timedelta(days=15) - timedelta(seconds=1), 200, True),
+        (timedelta(days=15), 404, None),
+        (timedelta(days=15) + timedelta(seconds=1), 404, None),
+    )
+    for offset, expected_status, expected_confirmation in checks:
+        fixed_now = BASE_TIME + offset
+        app.dependency_overrides[utc_now] = lambda fixed_now=fixed_now: fixed_now
+        response = client.get(f"/projects/{project['id']}", headers=viewer)
+        assert response.status_code == expected_status
+        if expected_status == 200:
+            assert response.json()["confirmation_required"] is expected_confirmation
 
 
 def test_update_foreign_and_missing_project_are_safe(client, login, session):
@@ -140,6 +288,79 @@ def test_update_foreign_and_missing_project_are_safe(client, login, session):
     response = client.patch("/projects/999999", json={"title": "Нет"}, headers=owner)
     assert response.status_code == 404
     assert response.json()["code"] == "NF_PROJECT"
+
+
+
+
+def test_project_role_hours_range_is_one_to_forty(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+
+    for hours in (1, 40):
+        body = complete_project(skills)
+        body["roles"][0]["hours_per_week"] = hours
+        response = client.post("/projects", json=body, headers=owner)
+        assert response.status_code == 201, response.text
+
+    for hours in (0, 41):
+        body = complete_project(skills)
+        body["roles"][0]["hours_per_week"] = hours
+        response = client.post("/projects", json=body, headers=owner)
+        assert response.status_code == 422
+        assert response.json()["code"] == "VAL_OUT_OF_RANGE"
+
+
+def test_project_card_field_limits(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+
+    body = complete_project(skills)
+    body["description"] = "D" * 4000
+    body["roles"][0]["tasks"] = "T" * 2000
+    body["roles"][0]["places"] = 100
+    response = client.post("/projects", json=body, headers=owner)
+    assert response.status_code == 201, response.text
+
+    body = complete_project(skills)
+    body["description"] = "D" * 4001
+    response = client.post("/projects", json=body, headers=owner)
+    assert response.status_code == 422
+
+    body = complete_project(skills)
+    body["roles"][0]["tasks"] = "T" * 2001
+    response = client.post("/projects", json=body, headers=owner)
+    assert response.status_code == 422
+
+    body = complete_project(skills)
+    body["roles"][0]["places"] = 101
+    response = client.post("/projects", json=body, headers=owner)
+    assert response.status_code == 422
+
+
+def test_publish_requires_description(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+    body = complete_project(skills)
+    body["description"] = None
+    project = create(client, owner, body)
+
+    response = client.post(f"/projects/{project['id']}/publish", headers=owner)
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "VAL_PROJECT_INCOMPLETE"
+
+
+def test_publish_requires_at_least_one_role(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login)
+    body = complete_project(skills)
+    body["roles"] = []
+    project = create(client, owner, body)
+
+    response = client.post(f"/projects/{project['id']}/publish", headers=owner)
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "VAL_PROJECT_INCOMPLETE"
 
 
 def test_publish_validates_readiness_and_is_repeatable(client, login, session, app):

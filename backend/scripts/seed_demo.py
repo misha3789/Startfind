@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import sys
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -69,6 +70,7 @@ class DemoRoleSpec:
 class DemoProjectSpec:
     title: str
     description: str
+    topic: str
     stage: str
     roles: tuple[DemoRoleSpec, ...]
 
@@ -77,6 +79,7 @@ DEMO_PROJECTS = (
     DemoProjectSpec(
         title="Сервис образовательных мероприятий",
         description="Демо-проект для планирования и публикации небольших образовательных событий.",
+        topic="Образование и мероприятия",
         stage="MVP",
         roles=(
             DemoRoleSpec("Backend-разработчик", "Подготовить API и структуру хранения событий.", "Разработка", 12),
@@ -87,6 +90,7 @@ DEMO_PROJECTS = (
     DemoProjectSpec(
         title="Планировщик командных задач",
         description="Демо-проект для распределения задач и отслеживания командного прогресса.",
+        topic="Управление задачами и продуктивность",
         stage="Прототип",
         roles=(
             DemoRoleSpec("Frontend-разработчик", "Собрать интерфейс доски задач.", "Разработка", 12),
@@ -97,6 +101,7 @@ DEMO_PROJECTS = (
     DemoProjectSpec(
         title="Платформа обмена книгами",
         description="Демо-проект каталога книг и сообщества читателей.",
+        topic="Книги и культура чтения",
         stage="Пилот",
         roles=(
             DemoRoleSpec("Продуктовый дизайнер", "Продумать навигацию каталога и карточку книги.", "Дизайн", 10),
@@ -107,6 +112,7 @@ DEMO_PROJECTS = (
     DemoProjectSpec(
         title="Каталог городских инициатив",
         description="Демо-проект для сбора и представления общественных инициатив.",
+        topic="Городские и общественные инициативы",
         stage="Развитие",
         roles=(
             DemoRoleSpec("SEO-специалист", "Подготовить структуру и поисковые описания страниц.", "Маркетинг", 8),
@@ -117,6 +123,7 @@ DEMO_PROJECTS = (
     DemoProjectSpec(
         title="Сервис бронирования мастер-классов",
         description="Демо-проект для поиска мастер-классов и управления расписанием.",
+        topic="Обучение и мастер-классы",
         stage="MVP",
         roles=(
             DemoRoleSpec("UX-исследователь", "Проверить понятность поиска и бронирования.", "Дизайн", 8),
@@ -260,9 +267,14 @@ def _upsert_project(
     project.owner_id = owner.id
     project.title = title
     project.description = project_spec.description
+    project.topic = project_spec.topic
     project.stage = project_spec.stage
     project.status = "active"
     project.recruitment_status = "open"
+    # Set freshness only on first seed (or repair a legacy null); repeated runs
+    # must not silently renew an old project's visibility window.
+    if project.last_activity_confirmation is None:
+        project.last_activity_confirmation = datetime.now(UTC)
     session.flush()
 
     for role_index, role_spec in enumerate(project_spec.roles):

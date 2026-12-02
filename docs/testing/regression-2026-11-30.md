@@ -55,3 +55,25 @@ GitHub Actions:
 ## Итог
 
 **Автоматическая backend-регрессия имеющихся API пройдена.** CI #56 после слияния успешен. Формальная приёмка этапа 3 остаётся незавершённой до post-merge review и реального smoke стенда. Проектные сценарии вынесены в следующий блок работ; этап 4 пока не принимается.
+
+
+## Обновление 02.12.2026 — после PR #21 и #22
+
+- PR [#21](https://github.com/misha3789/Startfind/pull/21) влит: тестировщик добавил demo seed и clean-install job. CI [#92](https://github.com/misha3789/Startfind/actions/runs/46683108409) завершился success: 202 passed, 8 skipped, 2 xfailed, 1 warning.
+- PR [#22](https://github.com/misha3789/Startfind/pull/22) влит: архитектор добавил Project API и поля `topic`/`places`. CI [#93](https://github.com/misha3789/Startfind/actions/runs/46853257337) завершился success: 201 passed, 8 skipped, 2 xfailed, 1 warning.
+- Поэтому исторические пункты выше «Project API отсутствует» и «seed зависит от отсутствующего Project API» больше не являются текущим состоянием. Сейчас есть создание, редактирование, публикация, чтение по ID, список проектов владельца и подтверждение актуальности; публичный endpoint discovery и HTTP Application workflow по-прежнему не найдены.
+- PR [#24](https://github.com/misha3789/Startfind/pull/24) содержит дополнительные исправления целостности ролей/demo seed и принятые в этой ветке решения по Issues #14/#15/#17. Он остаётся Draft; на актуальном head GitHub не показывает workflow runs/checks. Результаты CI для PR #24 не заявляются.
+- Issue #18 (каталог навыков) остаётся открытой: 12 навыков всего вместо 10–15 на каждое направление. Реальный smoke стенда по-прежнему ждёт HTTPS `STAND_URL` и, для авторизации, `SMOKE_INIT_DATA`.
+
+
+## Обновление 02.12.2026 — merge PR #24 и состояние приёмки
+
+- PR [#24](https://github.com/misha3789/Startfind/pull/24) влит в `main`, merge commit `f0c4b4de65e8daa92e2617a796f1edee89df40a3`.
+- В main включены безопасное обновление ProjectRole без потери связей Application/TeamMember, исправление demo seed, trim/валидация direction, решения Issues #14/#15/#17, миграция 0005, спецификация карточки и регрессионные тесты.
+- Issues #14, #15, #16 и #17 автоматически закрыты при merge PR #24. Issue #18 намеренно оставлена открытой и невыполненной; Issue #23 остаётся открытой до решения whitelist направлений.
+- Последний ранее подтверждённый CI [#95](https://github.com/misha3789/Startfind/actions/runs/46932442692) имел head SHA `09fe679ae45b510a6ed52abfd0bb46dc46684b94` и был завершён до merge PR #24. Несмотря на success, он не проверял merge commit PR #24 и не запускал migration 0005.
+- CI workflow дополнен проверкой, что единственная Alembic head revision равна `0005`, и проверкой текущей ревизии после полного upgrade / downgrade / upgrade. Свежий запуск на новом main commit нужен для подтверждения.
+- Независимое post-merge review PR #24 не найдено. Реальный smoke стенда не выполнен: требуются HTTPS `STAND_URL` и, для входа, `SMOKE_INIT_DATA`.
+
+
+- В CI PR #24 run [#101](https://github.com/misha3789/Startfind/actions/runs/46941608947) job `tests` завершился ошибкой Ruff: две строки SQL CHECK превысили 120 символов и тестовая lambda не связывала переменную цикла. Исправления внесены непосредственно в `main` после merge PR #24; свежий run на исправленном commit требуется для окончательной проверки.
