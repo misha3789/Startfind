@@ -1,5 +1,4 @@
 """MVP Skills/Profile API and account deletion scenarios."""
-import pytest
 from sqlalchemy import func, select
 
 from app.api.catalog import SKILL_SEARCH_LIMIT
@@ -234,14 +233,89 @@ def test_profile_rejects_negative_hours_and_empty_required_fields(client, login,
     headers = specialist(client, login)
     valid = profile_body([skill])
 
+    response = client.put("/me/profile", json={**valid, "hours_per_week": -1}, headers=headers)
+    assert response.status_code == 422
+    assert response.json()["code"] == "VAL_OUT_OF_RANGE"
+
     for invalid in (
-        {**valid, "hours_per_week": -1},
         {**valid, "direction": ""},
         {**valid, "skills": []},
     ):
         response = client.put("/me/profile", json=invalid, headers=headers)
         assert response.status_code == 422
         assert response.json()["code"] == "VAL_REQUIRED_FIELDS"
+
+
+
+def test_profile_hours_range_is_zero_to_forty(client, login, session):
+    skill = add_skills(session, ("Python", "Разработка"))[0]
+    headers = specialist(client, login)
+
+    for hours in (0, 1, 40):
+        body = profile_body([skill], hours_per_week=hours)
+        response = client.put("/me/profile", json=body, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["hours_per_week"] == hours
+
+    for hours in (-1, 41):
+        response = client.put(
+            "/me/profile",
+            json=profile_body([skill], hours_per_week=hours),
+            headers=headers,
+        )
+        assert response.status_code == 422
+        assert response.json()["code"] == "VAL_OUT_OF_RANGE"
+
+
+def test_portfolio_is_optional_https_url_with_normalized_blank(client, login, session):
+    skill = add_skills(session, ("Python", "Разработка"))[0]
+    headers = specialist(client, login)
+
+    valid_url = "https://example.com/my-portfolio"
+    accepted = client.put(
+        "/me/profile",
+        json=profile_body([skill], portfolio=valid_url),
+        headers=headers,
+    )
+    assert accepted.status_code == 200
+    assert accepted.json()["portfolio"] == valid_url
+
+    prefix = "https://example.com/"
+    exact_limit_url = prefix + ("x" * (2048 - len(prefix)))
+    exact_limit = client.put(
+        "/me/profile",
+        json=profile_body([skill], portfolio=exact_limit_url),
+        headers=headers,
+    )
+    assert exact_limit.status_code == 200
+    assert len(exact_limit.json()["portfolio"]) == 2048
+
+    for blank in (None, "", "   "):
+        response = client.put(
+            "/me/profile",
+            json=profile_body([skill], portfolio=blank),
+            headers=headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["portfolio"] is None
+
+    for invalid in ("portfolio text", "http://example.com", "ftp://example.com", "https:///missing-host"):
+        response = client.put(
+            "/me/profile",
+            json=profile_body([skill], portfolio=invalid),
+            headers=headers,
+        )
+        assert response.status_code == 422
+        assert response.json()["code"] == "VAL_OUT_OF_RANGE"
+
+    too_long = "https://example.com/" + ("x" * 2048)
+    response = client.put(
+        "/me/profile",
+        json=profile_body([skill], portfolio=too_long),
+        headers=headers,
+    )
+    assert response.status_code == 422
+    assert response.json()["code"] == "VAL_OUT_OF_RANGE"
 
 
 def test_profile_rejects_duplicate_skill_ids_without_changing_saved_profile(client, login, session):
@@ -289,10 +363,21 @@ def test_deleted_account_profile_is_not_readable(client, specialist_with_profile
 
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="Issue #16: ProfileData.direction accepts whitespace-only values until validation is fixed",
-)
+
+def test_profile_trims_direction_before_saving(client, login, session):
+    skill = add_skills(session, ("Python", "Разработка"))[0]
+    headers = specialist(client, login)
+
+    response = client.put(
+        "/me/profile",
+        json=profile_body([skill], direction="  Разработка  "),
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["direction"] == "Разработка"
+
+
 def test_profile_rejects_whitespace_only_direction(client, login, session):
     skill = add_skills(session, ("Python", "Разработка"))[0]
     headers = specialist(client, login)

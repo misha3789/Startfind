@@ -1,8 +1,9 @@
 """MVP specialist profile and account deletion endpoints."""
 from typing import Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -23,8 +24,46 @@ class ProfileSkill(BaseModel):
 class ProfileData(BaseModel):
     direction: str = Field(min_length=1)
     skills: list[ProfileSkill] = Field(min_length=1)
-    hours_per_week: int = Field(ge=0)
-    portfolio: str | None = None
+    hours_per_week: int = Field(ge=0, le=40)
+    portfolio: str | None = Field(default=None, max_length=2048)
+
+    @field_validator("portfolio", mode="before")
+    @classmethod
+    def normalize_portfolio(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            return value
+        value = value.strip()
+        return value or None
+
+    @field_validator("portfolio")
+    @classmethod
+    def require_https_portfolio_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parsed = urlsplit(value)
+        try:
+            _ = parsed.port
+        except ValueError as exc:
+            raise ValueError("portfolio must be a valid HTTPS URL") from exc
+        if (
+            parsed.scheme.lower() != "https"
+            or not parsed.hostname
+            or any(character.isspace() for character in value)
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            raise ValueError("portfolio must be a valid HTTPS URL")
+        return value
+
+    @field_validator("direction")
+    @classmethod
+    def normalize_direction(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("direction must contain non-whitespace characters")
+        return value
 
 
 def _profile(session: Session, user_id: int) -> SpecialistProfile | None:

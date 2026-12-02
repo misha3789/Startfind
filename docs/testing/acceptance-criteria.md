@@ -1,19 +1,21 @@
 # Критерии приёмки Must-задач (этапы 1–3)
 
-Задача принята, когда выполнены **все** критерии строки, тесты зелёные в CI, PR прошёл ревью другого участника.
+Задача принята, когда выполнены **все** критерии строки, тесты зелёные в CI,
+PR прошёл независимое ревью другого участника.
 
 | Задача | Владелец | Критерии приёмки | Проверка |
 |---|---|---|---|
-| Контракт данных | Архитектор | 11 таблиц, 5 статусов отклика, ADR-001/002 в `docs/architecture/` | `test_data_contract`, `test_schema_matches_er` |
-| Модели и миграции | Архитектор | `alembic upgrade head` и `downgrade base` без ошибок на PostgreSQL; ограничения БД срабатывают | `test_db_constraints`, `test_application_constraints` |
+| Контракт данных | Архитектор | 11 таблиц, 5 статусов отклика, ADR-001/002 и `data-contract.json` актуальны | `test_data_contract`, `test_schema_matches_er` |
+| Модели и миграции | Архитектор | `alembic upgrade head` и `downgrade base` без ошибок на PostgreSQL; ограничения БД срабатывают | `test_db_constraints`, `test_project_db_constraints`, migration round-trip |
 | FastAPI + `/health` | Тестировщик | `GET /health` → 200 `{"status":"ok"}`; ошибки в формате `{code,message,request_id}` | `test_health`, `test_errors` |
-| Auth API | Тестировщик | неверная подпись, просроченные данные, нет заголовка → 401 `AUTH_INVALID_INIT_DATA`; первый вход создаёт пользователя, второй — берёт существующего | `test_auth_roles` (ИС-01–03) |
-| Роли | Тестировщик | `specialist`/`founder`, повтор идемпотентен, `admin` нельзя; чужая роль → 403 `ACCESS_ROLE_REQUIRED`; чужой ресурс → 403 `ACCESS_NOT_OWNER` | `test_auth_roles`, `test_security_access` (ИС-05, 06) |
-| CI | Тестировщик | ruff + pytest + PostgreSQL на каждый PR; `main` защищён | вкладка Actions |
-| Справочник навыков | Архитектор | `GET /skills?query=` от 3 символов, лимит выдачи; дубль «Python»/«python» невозможен (ADR-002) | ИС-08, ИС-09 |
-| Профиль | Архитектор | `PUT /me/profile` в одной транзакции; `hours_per_week` ≥ 0; уровни `basic/confident/advanced`; нужна роль специалиста | ИС-07, 10, 29 |
-| Удаление | Архитектор | `DELETE /me` каскадно удаляет данные; повтор не падает | ИС-04, 44 |
-| Frontend | Менеджер | экран входа, выбор роли, `ErrorMessage` с текстами 27 кодов | ручной обход на телефоне |
+| Auth API | Тестировщик | Неверная подпись/просроченные данные/нет заголовка → 401 `AUTH_INVALID_INIT_DATA`; первый вход создаёт пользователя, второй использует существующего | `test_auth_roles` |
+| Роли | Тестировщик | `specialist`/`founder`, повтор идемпотентен, `admin` нельзя; чужая роль → 403 `ACCESS_ROLE_REQUIRED`; чужой ресурс → 403 `ACCESS_NOT_OWNER` | `test_auth_roles`, `test_security_access` |
+| CI | Тестировщик | Ruff + pytest + PostgreSQL на каждый PR; `main` защищена | GitHub Actions/settings |
+| Справочник навыков | Архитектор | `GET /skills?query=` от 3 символов, лимит выдачи; имена уникальны без учёта регистра | ИС-08, ИС-09 |
+| Профиль | Архитектор | Одна транзакция; часы профиля 0–40; необязательное portfolio — HTTPS URL до 2048 символов, blank → null | `test_skills_profile_api`, `test_data_contract` |
+| Удаление | Архитектор | `DELETE /me` каскадно удаляет данные; повтор не падает | ИС-04, ИС-44 |
+| Карточка проекта | Архитектор | Поля и лимиты по `docs/project-card.md`; часы роли 1–40, места 1–100; публикация требует описание, тематику, стадию, роль и навык в каждой роли | `test_projects_api`, `test_project_db_constraints` |
+| Frontend | Менеджер | Экран входа, выбор роли, `ErrorMessage` для каталога из 28 кодов | ручной обход на телефоне |
 | Стенд | Менеджер | HTTPS, `/health`, ежедневный `pg_dump`, секреты вне репозитория | `stand_checklist.sh`, `tests/smoke` |
 
 # Шаблон тест-кейса

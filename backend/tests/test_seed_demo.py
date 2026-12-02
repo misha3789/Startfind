@@ -1,4 +1,6 @@
 """Idempotency, diversity, and ownership tests for the demo data seed."""
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy import func, select
 
@@ -102,6 +104,14 @@ def test_seed_demo_creates_20_profiles_and_5_projects(session):
     assert all(project.title.startswith(f"{DEMO_NAME_PREFIX} ") for project in projects)
     assert all(project.status == "active" for project in projects)
     assert all(project.recruitment_status == "open" for project in projects)
+    seeded_at = datetime.now(UTC)
+    for project in projects:
+        assert project.topic and project.topic.strip()
+        assert project.last_activity_confirmation is not None
+        confirmation = project.last_activity_confirmation
+        if confirmation.tzinfo is None:
+            confirmation = confirmation.replace(tzinfo=UTC)
+        assert abs((seeded_at - confirmation).total_seconds()) < 10
 
 
 def test_seed_demo_is_idempotent(session):
@@ -110,6 +120,10 @@ def test_seed_demo_is_idempotent(session):
     first = seed_demo(session)
     first_ids = set(session.scalars(select(User.id)))
     first_project_ids = set(session.scalars(select(Project.id)))
+    first_confirmations = {
+        project.id: project.last_activity_confirmation
+        for project in session.scalars(select(Project))
+    }
     second = seed_demo(session)
 
     assert first["users_created"] == 20
@@ -123,6 +137,10 @@ def test_seed_demo_is_idempotent(session):
     assert second["project_roles_updated"] == 15
     assert set(session.scalars(select(User.id))) == first_ids
     assert set(session.scalars(select(Project.id))) == first_project_ids
+    assert {
+        project.id: project.last_activity_confirmation
+        for project in session.scalars(select(Project))
+    } == first_confirmations
     assert count(session, User) == 20
     assert count(session, SpecialistProfile) == 20
     assert count(session, SpecialistSkill) == 40
@@ -141,6 +159,20 @@ def test_seed_demo_dry_run_rolls_back_everything(session):
     assert count(session, User) == 0
     assert count(session, SpecialistProfile) == 0
     assert count(session, Project) == 0
+
+
+
+def test_seeded_project_is_visible_to_a_non_owner(client, login, session):
+    add_catalog(session)
+    seed_demo(session)
+    project = session.scalar(select(Project).order_by(Project.id))
+
+    viewer = login(tg_id=777777, name="Обычный специалист")
+    response = client.get(f"/projects/{project.id}", headers=viewer)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["topic"] == project.topic
+    assert response.json()["last_activity_confirmation"] is not None
 
 
 def test_seed_demo_refuses_reserved_id_collision_without_writes(session):

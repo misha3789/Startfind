@@ -55,3 +55,12 @@ GitHub Actions:
 ## Итог
 
 **Автоматическая backend-регрессия имеющихся API пройдена.** CI #56 после слияния успешен. Формальная приёмка этапа 3 остаётся незавершённой до post-merge review и реального smoke стенда. Проектные сценарии вынесены в следующий блок работ; этап 4 пока не принимается.
+
+
+## Обновление 02.12.2026 — после PR #21 и #22
+
+- PR [#21](https://github.com/misha3789/Startfind/pull/21) влит: тестировщик добавил demo seed и clean-install job. CI [#92](https://github.com/misha3789/Startfind/actions/runs/46683108409) завершился success: 202 passed, 8 skipped, 2 xfailed, 1 warning.
+- PR [#22](https://github.com/misha3789/Startfind/pull/22) влит: архитектор добавил Project API и поля `topic`/`places`. CI [#93](https://github.com/misha3789/Startfind/actions/runs/46853257337) завершился success: 201 passed, 8 skipped, 2 xfailed, 1 warning.
+- Поэтому исторические пункты выше «Project API отсутствует» и «seed зависит от отсутствующего Project API» больше не являются текущим состоянием. Сейчас есть создание, редактирование, публикация, чтение по ID, список проектов владельца и подтверждение актуальности; публичный endpoint discovery и HTTP Application workflow по-прежнему не найдены.
+- PR [#24](https://github.com/misha3789/Startfind/pull/24) содержит дополнительные исправления целостности ролей/demo seed и принятые в этой ветке решения по Issues #14/#15/#17. Он остаётся Draft; на актуальном head GitHub не показывает workflow runs/checks. Результаты CI для PR #24 не заявляются.
+- Issue #18 (каталог навыков) остаётся открытой: 12 навыков всего вместо 10–15 на каждое направление. Реальный smoke стенда по-прежнему ждёт HTTPS `STAND_URL` и, для авторизации, `SMOKE_INIT_DATA`.
