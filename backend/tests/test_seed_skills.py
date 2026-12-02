@@ -1,10 +1,11 @@
 """Seed справочника навыков: загрузка, идемпотентность, регистронезависимые дубли."""
 from collections import Counter
 
+import pytest
 from sqlalchemy import func, select
 
 from app.models import Skill
-from scripts.seed_skills import DEFAULT_CSV, SeedError, main, read_rows, seed
+from scripts.seed_skills import DEFAULT_CSV, SeedError, main, read_rows, seed, validate_catalog
 
 
 def count(session):
@@ -55,7 +56,24 @@ def test_real_skills_csv_has_mvp_count_per_direction():
     assert set(counts) == expected_directions
     assert all(10 <= count <= 15 for count in counts.values())
     assert len(rows) == len({name.casefold() for name, _ in rows})
+    validate_catalog(rows)
 
+
+
+def test_catalog_rejects_direction_with_too_few_skills():
+    rows = [(f"Skill {i}", direction) for direction in ("Разработка", "Дизайн", "Маркетинг") for i in range(10)]
+    rows += [(f"Analytics {i}", "Аналитика") for i in range(9)]
+
+    with pytest.raises(SeedError, match="10–15"):
+        validate_catalog(rows)
+
+
+def test_catalog_rejects_unknown_direction():
+    rows = [(f"Skill {i}", direction) for direction in ("Разработка", "Дизайн", "Маркетинг", "Аналитика") for i in range(10)]
+    rows.append(("Extra", "Другое"))
+
+    with pytest.raises(SeedError, match="неверный список направлений"):
+        validate_catalog(rows)
 
 def test_csv_duplicates_rejected(tmp_path):
     p = write_csv(tmp_path, "name,direction\nPython,Разработка\npython,Разработка\n")
