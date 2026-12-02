@@ -61,7 +61,11 @@ def test_real_skills_csv_has_mvp_count_per_direction():
 
 
 def test_catalog_rejects_direction_with_too_few_skills():
-    rows = [(f"Skill {i}", direction) for direction in ("Разработка", "Дизайн", "Маркетинг") for i in range(10)]
+    rows = [
+        (f"Skill {i}", direction)
+        for direction in ("Разработка", "Дизайн", "Маркетинг")
+        for i in range(10)
+    ]
     rows += [(f"Analytics {i}", "Аналитика") for i in range(9)]
 
     with pytest.raises(SeedError, match="10–15"):
@@ -69,7 +73,11 @@ def test_catalog_rejects_direction_with_too_few_skills():
 
 
 def test_catalog_rejects_unknown_direction():
-    rows = [(f"Skill {i}", direction) for direction in ("Разработка", "Дизайн", "Маркетинг", "Аналитика") for i in range(10)]
+    rows = [
+        (f"Skill {i}", direction)
+        for direction in ("Разработка", "Дизайн", "Маркетинг", "Аналитика")
+        for i in range(10)
+    ]
     rows.append(("Extra", "Другое"))
 
     with pytest.raises(SeedError, match="неверный список направлений"):
