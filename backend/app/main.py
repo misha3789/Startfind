@@ -7,17 +7,18 @@ from .api.applications import router as applications_router
 from .api.auth import router as auth_router
 from .api.catalog import router as catalog_router
 from .api.chat import router as chat_router
-from .api.favorites import router as favorites_router
 from .api.dashboard import router as dashboard_router
+from .api.favorites import router as favorites_router
 from .api.not_found import install_not_found_handler
 from .api.notifications import router as notifications_router
+from .api.portfolio import router as portfolio_router
 from .api.profile import router as profile_router
 from .api.project_catalog import router as project_catalog_router
-from .api.projects import router as projects_router
 from .api.project_tasks import router as project_tasks_router
-from .api.portfolio import router as portfolio_router
+from .api.projects import router as projects_router
 from .api.specialists import router as specialists_router
 from .api.team import router as team_router
+
 from .config import Settings, get_settings
 from .db import make_engine, make_session_factory
 from .errors import install_handlers
