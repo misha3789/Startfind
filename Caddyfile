@@ -1,0 +1,20 @@
+{$DOMAIN} {
+    encode zstd gzip
+
+    @api path /auth* /me* /skills* /directions* /projects* /catalog* /roles* /applications* /health
+    handle @api {
+        reverse_proxy backend:8000
+    }
+
+    handle {
+        reverse_proxy frontend:80
+    }
+
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Frame-Options DENY
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+}
