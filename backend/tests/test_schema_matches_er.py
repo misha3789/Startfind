@@ -1,4 +1,4 @@
-"""День 3. Сверка схемы БД с каноническим контрактом ADR-001."""
+"""Compare the canonical entity model with additive product tables."""
 import json
 from pathlib import Path
 
@@ -10,18 +10,39 @@ CONTRACT_PATH = Path(__file__).parents[2] / "docs" / "architecture" / "data-cont
 TABLES = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))["tables"]
 UNIQUES = {name: table["unique"] for name, table in TABLES.items() if table["unique"]}
 FOREIGN_KEYS = {name: table["foreign_keys"] for name, table in TABLES.items() if table["foreign_keys"]}
+EXTRA_TABLES = {
+    "project_messages": {
+        "columns": {"id", "project_id", "sender_id", "body", "created_at"},
+        "foreign_keys": {"project_id": "projects", "sender_id": "users"},
+    }
+}
+EXTRA_COLUMNS = {
+    "notifications": {"read_at", "project_id", "application_id"},
+}
+EXTRA_FOREIGN_KEYS = {
+    "notifications": {"project_id": "projects", "application_id": "applications"},
+}
 
 
-def test_exactly_11_tables(engine):
-    assert set(EXPECTED_TABLES) == set(TABLES)
-    assert set(inspect(engine).get_table_names()) == set(TABLES)
+def test_canonical_entities_and_additive_product_tables_exist(engine):
+    expected = set(TABLES) | set(EXTRA_TABLES)
+    assert set(EXPECTED_TABLES) == expected
+    assert set(inspect(engine).get_table_names()) == expected
 
 
-def test_columns_match_contract(engine):
+def test_canonical_columns_match_contract(engine):
     insp = inspect(engine)
     for table_name, table in TABLES.items():
         actual = {column["name"] for column in insp.get_columns(table_name)}
-        assert actual == set(table["columns"]), f"{table_name}: колонки не совпадают с ADR-001"
+        expected = set(table["columns"]) | EXTRA_COLUMNS.get(table_name, set())
+        assert actual == expected, f"{table_name}: колонки не совпадают с ADR-001"
+
+
+def test_additive_product_table_columns_match(engine):
+    insp = inspect(engine)
+    for table_name, table in EXTRA_TABLES.items():
+        actual = {column["name"] for column in insp.get_columns(table_name)}
+        assert actual == table["columns"], f"{table_name}: product columns mismatch"
 
 
 def test_unique_constraints_present(engine):
@@ -35,7 +56,12 @@ def test_unique_constraints_present(engine):
 
 def test_foreign_keys_present(engine):
     insp = inspect(engine)
-    for table, expected in FOREIGN_KEYS.items():
+    expected_tables = {
+        **FOREIGN_KEYS,
+        **{name: table["foreign_keys"] for name, table in EXTRA_TABLES.items()},
+        **EXTRA_FOREIGN_KEYS,
+    }
+    for table, expected in expected_tables.items():
         found = {fk["constrained_columns"][0]: fk["referred_table"] for fk in insp.get_foreign_keys(table)}
         for column, target in expected.items():
             assert found.get(column) == target, f"{table}.{column} → {target}: не найден внешний ключ"
