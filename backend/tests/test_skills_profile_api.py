@@ -33,7 +33,10 @@ def specialist(client, login):
 def profile_body(selected_skills, **overrides):
     body = {
         "direction": "Разработка",
-        "skills": [{"skill_id": skill.id, "level": "confident"} for skill in selected_skills],
+        "skills": [
+            {"skill_id": skill.id, "level": "confident", "name": skill.name}
+            for skill in selected_skills
+        ],
         "hours_per_week": 10,
         "portfolio": "https://example.com/portfolio",
     }
@@ -96,7 +99,7 @@ def test_profile_create_read_and_update(client, login, session):
         direction="Дизайн",
         hours_per_week=0,
         portfolio=None,
-        skills=[{"skill_id": figma.id, "level": "advanced"}],
+        skills=[{"skill_id": figma.id, "level": "advanced", "name": figma.name}],
     )
     response = client.put("/me/profile", json=updated, headers=headers)
     assert response.status_code == 200 and response.json() == updated
@@ -110,7 +113,7 @@ def test_profile_update_is_atomic_when_skill_is_unknown(client, login, session):
     original = profile_body([python])
     assert client.put("/me/profile", json=original, headers=headers).status_code == 200
 
-    invalid = profile_body([python], direction="Дизайн", skills=[{"skill_id": 999999, "level": "basic"}])
+    invalid = profile_body([python], direction="Разработка", skills=[{"skill_id": 999999, "level": "basic"}])
     response = client.put("/me/profile", json=invalid, headers=headers)
     assert response.status_code == 422
     assert response.json()["code"] == "VAL_SKILL_NOT_IN_CATALOG"
@@ -222,7 +225,11 @@ def test_profile_accepts_every_contract_level_and_zero_hours(client, login, sess
     headers = specialist(client, login)
 
     for level in ("basic", "confident", "advanced"):
-        body = profile_body([skill], hours_per_week=0, skills=[{"skill_id": skill.id, "level": level}])
+        body = profile_body(
+            [skill],
+            hours_per_week=0,
+            skills=[{"skill_id": skill.id, "level": level, "name": skill.name}],
+        )
         response = client.put("/me/profile", json=body, headers=headers)
         assert response.status_code == 200
         assert response.json() == body
@@ -376,6 +383,36 @@ def test_profile_trims_direction_before_saving(client, login, session):
 
     assert response.status_code == 200
     assert response.json()["direction"] == "Разработка"
+
+
+def test_profile_direction_uses_catalog_and_returns_skill_names(client, login, session):
+    python, figma = add_skills(
+        session,
+        ("Python", "Разработка"),
+        ("Figma", "Дизайн"),
+    )
+    headers = specialist(client, login)
+
+    normalized = client.put(
+        "/me/profile",
+        json=profile_body([figma], direction="  дизайн  "),
+        headers=headers,
+    )
+    assert normalized.status_code == 200
+    assert normalized.json()["direction"] == "Дизайн"
+    assert normalized.json()["skills"] == [
+        {"skill_id": figma.id, "level": "confident", "name": "Figma"}
+    ]
+    assert client.get("/me/profile", headers=headers).json()["skills"][0]["name"] == "Figma"
+
+    invalid = client.put(
+        "/me/profile",
+        json=profile_body([python], direction="Неизвестное направление"),
+        headers=headers,
+    )
+    assert invalid.status_code == 422
+    assert invalid.json()["code"] == "VAL_FILTER"
+    assert client.get("/me/profile", headers=headers).json()["direction"] == "Дизайн"
 
 
 def test_profile_rejects_whitespace_only_direction(client, login, session):
