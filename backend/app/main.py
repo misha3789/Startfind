@@ -14,6 +14,7 @@ from .api.notifications import router as notifications_router
 from .api.profile import router as profile_router
 from .api.project_catalog import router as project_catalog_router
 from .api.projects import router as projects_router
+from .api.portfolio import router as portfolio_router
 from .api.specialists import router as specialists_router
 from .api.team import router as team_router
 from .config import Settings, get_settings
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(catalog_router)
     app.include_router(profile_router)
+    app.include_router(portfolio_router)
     app.include_router(projects_router)
     app.include_router(project_catalog_router)
     app.include_router(applications_router)
