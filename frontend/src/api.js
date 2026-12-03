@@ -55,6 +55,8 @@ export const api = {
   getCatalogProjects: (filters) => request("GET", `/catalog/projects${queryString(filters)}`),
   getCatalogSpecialists: (filters) => request("GET", `/catalog/specialists${queryString(filters)}`),
   getSpecialist: (profileId) => request("GET", `/catalog/specialists/${profileId}`),
+  getRecommendedProjects: () => request("GET", "/me/recommendations/projects"),
+  getRecommendedSpecialists: () => request("GET", "/me/recommendations/specialists"),
   getDashboard: (role) => request("GET", `/me/dashboard?role=${encodeURIComponent(role)}`),
   getFounderInbox: () => request("GET", "/me/applications/inbox?limit=50"),
   getMyTeams: () => request("GET", "/me/team"),
