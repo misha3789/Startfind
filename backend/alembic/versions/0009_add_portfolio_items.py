@@ -26,7 +26,7 @@ def upgrade() -> None:
         sa.Column("category", sa.String(length=80), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.CheckConstraint("length(trim(title)) BETWEEN 1 AND 120", name="ck_portfolio_items_title"),
-        sa.CheckConstraint("url LIKE 'https://%' AND length(url) <= 2048", name="ck_portfolio_items_https_url"),
+        sa.CheckConstraint("lower(substr(url, 1, 8)) = 'https://' AND length(url) <= 2048", name="ck_portfolio_items_https_url"),
         sa.CheckConstraint("description IS NULL OR length(description) <= 1000", name="ck_portfolio_items_description"),
     )
     op.create_index(
