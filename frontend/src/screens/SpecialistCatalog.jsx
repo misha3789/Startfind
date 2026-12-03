@@ -90,7 +90,8 @@ export default function SpecialistCatalog() {
           </div>
           <h3>Навыки и компетенции</h3>
           <div className="candidate-skill-row">{(selected.skills || []).map((skill) => <span className="role-tag" key={skill.id}>{skill.name} · {skill.level === "advanced" ? "Продвинутый" : skill.level === "confident" ? "Уверенный" : "Базовый"}</span>)}</div>
-          {selected.portfolio && <a className="portfolio-link profile-portfolio" href={selected.portfolio} target="_blank" rel="noreferrer">Открыть портфолио <Icon name="arrow" size={14} /></a>}
+          {selected.portfolio && <a className="portfolio-link profile-portfolio" href={selected.portfolio} target="_blank" rel="noreferrer">Открыть основное портфолио <Icon name="arrow" size={14} /></a>}
+          {selected.portfolio_items?.length > 0 && <div className="public-portfolio-items"><h3>Работы и проекты</h3>{selected.portfolio_items.map((item) => <a className="public-portfolio-item" key={item.id} href={item.url} target="_blank" rel="noreferrer"><span><strong>{item.title}</strong><small>{item.category || "Проект"}{item.description ? ` · ${item.description}` : ""}</small></span><Icon name="external-link" size={15} /></a>)}</div>}
         </article>
         <div className="info-note"><Icon name="spark" size={18} /><span>Профили показывают навыки и доступность кандидата. Его Telegram и личные данные остаются закрытыми.</span></div>
       </section>
