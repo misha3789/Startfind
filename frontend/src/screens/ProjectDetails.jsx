@@ -49,7 +49,7 @@ export default function ProjectDetails({ project: initialProject, currentUserId,
           <strong>Требуемые навыки</strong>
           {role.skills?.length ? (
             <ul className="skill-list">
-              {role.skills.map((skill) => <li key={skill.skill_id}>Навык #{skill.skill_id} — {levelLabels[skill.required_level] ?? skill.required_level}</li>)}
+              {role.skills.map((skill) => <li key={skill.skill_id}>{skill.name || `Навык #${skill.skill_id}`} — {levelLabels[skill.required_level] ?? skill.required_level}</li>)}
             </ul>
           ) : <p className="muted">Навыки не указаны.</p>}
         </article>
