@@ -27,6 +27,12 @@ Python 3.12.3 и 3.12.16. Версии backend-зависимостей зафи
 
 Тесты backend: `cd backend && pip install -r requirements.txt && pytest`.
 
+## Production-развёртывание
+
+Инструкция по публикации на VPS с Docker Compose, Caddy/HTTPS, PostgreSQL, резервным копированием и подключением Telegram Mini App находится в [docs/production-deploy.md](docs/production-deploy.md).
+
+Production-конфигурация: `docker-compose.prod.yml`, `Caddyfile`, `frontend/Dockerfile`, `frontend/nginx.conf`. Пример переменных окружения: `.env.production.example`.
+
 ## Структура
 backend/ — серверная часть и тесты; frontend/ — Mini App; docs/ — документация и отчёты.
 
