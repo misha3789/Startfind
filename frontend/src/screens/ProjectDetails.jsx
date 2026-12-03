@@ -213,7 +213,7 @@ export default function ProjectDetails({
       )}
       <ErrorMessage error={error} />
       {canManage && <ProjectTaskBoard projectId={project.id} canManage />}
-      {canManage && <ProjectChat projectId={project.id} projectTitle={project.title} />
+      {canManage && <ProjectChat projectId={project.id} projectTitle={project.title} />}
       {canManage && <ProjectApplications projectId={project.id} />}
       {!isOwner && activeRole !== "specialist" && <p className="muted helper">Переключитесь на роль «Специалист», чтобы отправить отклик на открытую роль.</p>}
     </section>
