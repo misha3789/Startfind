@@ -21,6 +21,10 @@ class ProfileSkill(BaseModel):
     level: SkillLevel
 
 
+class ProfileSkillOut(ProfileSkill):
+    name: str
+
+
 class ProfileData(BaseModel):
     direction: str = Field(min_length=1)
     skills: list[ProfileSkill] = Field(min_length=1)
@@ -66,18 +70,30 @@ class ProfileData(BaseModel):
         return value
 
 
+class ProfileDataOut(BaseModel):
+    direction: str
+    skills: list[ProfileSkillOut]
+    hours_per_week: int
+    portfolio: str | None
+
+
+
 def _profile(session: Session, user_id: int) -> SpecialistProfile | None:
     return session.scalar(select(SpecialistProfile).where(SpecialistProfile.user_id == user_id))
 
 
-def _profile_out(session: Session, profile: SpecialistProfile) -> ProfileData:
+def _profile_out(session: Session, profile: SpecialistProfile) -> ProfileDataOut:
     statement = (
-        select(SpecialistSkill)
+        select(SpecialistSkill, Skill.name)
+        .join(Skill, SpecialistSkill.skill_id == Skill.id)
         .where(SpecialistSkill.profile_id == profile.id)
         .order_by(SpecialistSkill.skill_id)
     )
-    skills = [ProfileSkill(skill_id=item.skill_id, level=item.level) for item in session.scalars(statement)]
-    return ProfileData(
+    skills = [
+        ProfileSkillOut(skill_id=item.skill_id, level=item.level, name=name)
+        for item, name in session.execute(statement)
+    ]
+    return ProfileDataOut(
         direction=profile.direction or "",
         skills=skills,
         hours_per_week=profile.hours_per_week,
@@ -85,12 +101,26 @@ def _profile_out(session: Session, profile: SpecialistProfile) -> ProfileData:
     )
 
 
-@router.put("/me/profile", response_model=ProfileData)
+@router.put("/me/profile", response_model=ProfileDataOut)
 def save_profile(
     body: ProfileData,
     user: User = Depends(require_role("specialist")),
     session: Session = Depends(get_session),
-) -> ProfileData:
+) -> ProfileDataOut:
+    catalog_directions = list(
+        session.scalars(select(Skill.direction).distinct().order_by(Skill.direction))
+    )
+    canonical_direction = next(
+        (direction for direction in catalog_directions if direction.casefold() == body.direction.casefold()),
+        None,
+    )
+    if canonical_direction is None:
+        raise ValidationAppError(
+            "VAL_FILTER",
+            fields=[{"field": "direction", "issue": "not_in_catalog"}],
+        )
+    body.direction = canonical_direction
+
     skill_ids = [item.skill_id for item in body.skills]
     if len(skill_ids) != len(set(skill_ids)):
         raise ValidationAppError(fields=[{"field": "skills", "issue": "duplicate_skill"}])
@@ -126,11 +156,11 @@ def save_profile(
     return _profile_out(session, profile)
 
 
-@router.get("/me/profile", response_model=ProfileData)
+@router.get("/me/profile", response_model=ProfileDataOut)
 def get_profile(
     user: User = Depends(require_role("specialist")),
     session: Session = Depends(get_session),
-) -> ProfileData:
+) -> ProfileDataOut:
     profile = _profile(session, user.id)
     if profile is None:
         raise RuleError("RULE_PROFILE_REQUIRED")

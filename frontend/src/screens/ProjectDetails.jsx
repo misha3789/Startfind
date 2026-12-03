@@ -11,7 +11,7 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-export default function ProjectDetails({ project: initialProject, currentUserId, onBack, onChanged }) {
+export default function ProjectDetails({ project: initialProject, currentUserId, onBack, onChanged, onEdit }) {
   const [project, setProject] = useState(initialProject);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -33,6 +33,9 @@ export default function ProjectDetails({ project: initialProject, currentUserId,
     <section>
       <button className="link" onClick={onBack}>← К списку проектов</button>
       <h1>{project.title}</h1>
+      {isOwner && onEdit && (project.status === "draft" || (project.status === "active" && project.recruitment_status === "open")) && (
+        <button className="primary-button" onClick={() => onEdit(project)}>Редактировать проект</button>
+      )}
       <div className="status-row">
         <span className="status-chip">{projectStatus[project.status] ?? project.status}</span>
         <span className="status-chip">{recruitmentStatus[project.recruitment_status] ?? project.recruitment_status}</span>
@@ -49,7 +52,7 @@ export default function ProjectDetails({ project: initialProject, currentUserId,
           <strong>Требуемые навыки</strong>
           {role.skills?.length ? (
             <ul className="skill-list">
-              {role.skills.map((skill) => <li key={skill.skill_id}>Навык #{skill.skill_id} — {levelLabels[skill.required_level] ?? skill.required_level}</li>)}
+              {role.skills.map((skill) => <li key={skill.skill_id}>{skill.name || `Навык #${skill.skill_id}`} — {levelLabels[skill.required_level] ?? skill.required_level}</li>)}
             </ul>
           ) : <p className="muted">Навыки не указаны.</p>}
         </article>

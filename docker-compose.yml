@@ -26,14 +26,14 @@ services:
     environment:
       # Внутри сети compose база доступна по имени сервиса db, а не localhost.
       DATABASE_URL: postgresql+psycopg://startfind:startfind@db:5432/startfind
-      # backend не стартует с пустым BOT_TOKEN, а в .env.example он пустой: для локального запуска
-      # подставляется заглушка. ТОЛЬКО для разработки: заглушка публична, на стенде BOT_TOKEN обязателен.
-      BOT_TOKEN: ${BOT_TOKEN:-local-dev-token}
+      # Настоящий BOT_TOKEN обязателен и для локального Telegram-теста, и для стенда.
+      # Если переменная пустая, Compose остановится вместо запуска с небезопасной заглушкой.
+      BOT_TOKEN: ${BOT_TOKEN:?Укажите настоящий BOT_TOKEN из BotFather в .env}
       INIT_DATA_MAX_AGE: ${INIT_DATA_MAX_AGE:-86400}
     volumes:
       - ./docs:/docs:ro   # docs/skills.csv для seed-скрипта
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     command: >
       sh -c "alembic upgrade head &&
              uvicorn app.main:app_factory --factory --host 0.0.0.0 --port 8000"

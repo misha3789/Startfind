@@ -18,6 +18,12 @@ else
 fi
 cd "$WORK/repo"
 echo "[2/4] .env из примера"; cp .env.example .env
+# CI-only signing secret. Never used on a deployed stand or copied from production.
+if grep -q '^BOT_TOKEN=' .env; then
+  sed -i 's/^BOT_TOKEN=.*/BOT_TOKEN=ci-clean-install-test-token/' .env
+else
+  printf '\nBOT_TOKEN=ci-clean-install-test-token\n' >> .env
+fi
 echo "[3/4] docker compose up"; docker compose up -d --build
 ok=0; for _ in $(seq 1 30); do curl -fsS http://localhost:8000/health >/dev/null 2>&1 && { ok=1; break; } || sleep 2; done
 [ "$ok" = 1 ] || { echo "ОШИБКА: /health не ответил за 60 с"; false; }

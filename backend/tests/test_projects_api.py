@@ -89,6 +89,10 @@ def test_create_project_with_multiple_roles_and_skills(client, login, session):
     assert len(project["roles"]) == 2
     assert project["roles"][0]["places"] == 2
     assert len(project["roles"][0]["skills"]) == 2
+    assert {item["name"] for item in project["roles"][0]["skills"]} == {
+        skills[0].name,
+        skills[1].name,
+    }
 
 
 def test_create_is_atomic_and_rejects_unknown_or_duplicate_skill(client, login, session):

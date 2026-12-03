@@ -64,7 +64,7 @@ export default function SkillPicker({
   const addSkill = (skill) => {
     if (selectedIds.has(skill.id)) return;
     setKnownSkills((current) => ({ ...current, [skill.id]: skill.name }));
-    onChange([...value, { skill_id: skill.id, [levelField]: "basic" }]);
+    onChange([...value, { skill_id: skill.id, [levelField]: "basic", name: skill.name }]);
     setQuery("");
     setResults([]);
   };
@@ -116,10 +116,10 @@ export default function SkillPicker({
         <strong>Выбранные навыки ({value.length})</strong>
         {value.length === 0 && <p className="muted helper">Пока навыки не выбраны.</p>}
         {value.map((item) => {
-          const knownName = knownSkills[item.skill_id];
+          const knownName = knownSkills[item.skill_id] ?? item.name;
           return (
             <div className="selected-skill" key={item.skill_id}>
-              <span>Навык #{item.skill_id}{knownName ? ` · ${knownName}` : ""}</span>
+              <span>{knownName || `Навык #${item.skill_id}`}</span>
               {showLevels && (
                 <select
                   aria-label={`Уровень навыка ${item.skill_id}`}

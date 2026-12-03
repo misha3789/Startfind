@@ -12,6 +12,7 @@ export default function MyProjects({ user }) {
   const [projects, setProjects] = useState([]);
   const [selected, setSelected] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [editingProject, setEditingProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -24,7 +25,8 @@ export default function MyProjects({ user }) {
 
   useEffect(() => { load(); }, [load]);
 
-  if (selected) return <ProjectDetails project={selected} currentUserId={user.id} onBack={() => { setSelected(null); load(); }} onChanged={(p) => { setSelected(p); load(); }} />;
+  if (selected) return <ProjectDetails project={selected} currentUserId={user.id} onBack={() => { setSelected(null); load(); }} onChanged={(p) => { setSelected(p); load(); }} onEdit={(p) => { setSelected(null); setEditingProject(p); }} />;
+  if (editingProject) return <ProjectForm initialProject={editingProject} onCancel={() => setEditingProject(null)} onCreated={(p) => { setEditingProject(null); setSelected(p); load(); }} />;
   if (creating) return <ProjectForm onCancel={() => setCreating(false)} onCreated={(p) => { setCreating(false); setSelected(p); load(); }} />;
 
   return (

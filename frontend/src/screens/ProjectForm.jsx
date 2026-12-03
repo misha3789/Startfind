@@ -5,11 +5,29 @@ import SkillPicker from "../components/SkillPicker.jsx";
 
 const blankRole = () => ({ title: "", tasks: "", hours_per_week: 8, places: 1, skills: [] });
 
-export default function ProjectForm({ onCreated, onCancel }) {
+export default function ProjectForm({ initialProject = null, onCreated, onCancel }) {
   const [step, setStep] = useState(1);
-  const [project, setProject] = useState({ title: "", description: "", topic: "", stage: "" });
-  const [roles, setRoles] = useState([blankRole()]);
-  const [projectId, setProjectId] = useState(null);
+  const [project, setProject] = useState(() => initialProject ? {
+    title: initialProject.title ?? "",
+    description: initialProject.description ?? "",
+    topic: initialProject.topic ?? "",
+    stage: initialProject.stage ?? "",
+  } : { title: "", description: "", topic: "", stage: "" });
+  const [roles, setRoles] = useState(() => initialProject?.roles?.length
+    ? initialProject.roles.map((role) => ({
+      id: role.id,
+      title: role.title,
+      tasks: role.tasks ?? "",
+      hours_per_week: role.hours_per_week,
+      places: role.places,
+      skills: (role.skills ?? []).map((skill) => ({
+        skill_id: skill.skill_id,
+        required_level: skill.required_level,
+        name: skill.name,
+      })),
+    }))
+    : [blankRole()]);
+  const [projectId, setProjectId] = useState(initialProject?.id ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -20,7 +38,9 @@ export default function ProjectForm({ onCreated, onCancel }) {
     event.preventDefault();
     setBusy(true); setError(null);
     try {
-      const saved = await api.createProject(project);
+      const saved = projectId
+        ? await api.updateProject(projectId, project)
+        : await api.createProject(project);
       setProjectId(saved.id);
       setStep(2);
     } catch (e) {
@@ -32,7 +52,11 @@ export default function ProjectForm({ onCreated, onCancel }) {
     event.preventDefault();
     setBusy(true); setError(null);
     try {
-      await api.updateProject(projectId, { roles });
+      const normalizedRoles = roles.map((role) => ({
+        ...role,
+        tasks: role.tasks?.trim() || null,
+      }));
+      await api.updateProject(projectId, { roles: normalizedRoles });
       const published = await api.publishProject(projectId);
       onCreated?.(published);
     } catch (e) {
@@ -42,7 +66,7 @@ export default function ProjectForm({ onCreated, onCancel }) {
 
   return (
     <section>
-      <h2>Создание проекта · шаг {step} из 2</h2>
+      <h2>{initialProject ? "Редактирование проекта" : "Создание проекта"} · шаг {step} из 2</h2>
       {step === 1 ? (
         <form className="form" onSubmit={next}>
           <label className="field"><span>Название проекта</span><input required maxLength="255" value={project.title} onChange={(e) => updateProject("title", e.target.value)} /></label>
@@ -71,7 +95,7 @@ export default function ProjectForm({ onCreated, onCancel }) {
           ))}
           <button type="button" className="link" onClick={() => setRoles((items) => [...items, blankRole()])} disabled={busy}>+ Добавить роль</button>
           <ErrorMessage error={error} />
-          <button className="primary-button" disabled={busy || roles.some((r) => !r.title.trim() || r.skills.length === 0)}>{busy ? "Публикуем…" : "Сохранить роли и опубликовать"}</button>
+          <button className="primary-button" disabled={busy || roles.some((r) => !r.title.trim() || r.skills.length === 0)}>{busy ? "Сохраняем…" : initialProject?.status === "draft" ? "Сохранить и опубликовать" : initialProject ? "Сохранить изменения" : "Сохранить роли и опубликовать"}</button>
           <button type="button" className="link" onClick={() => setStep(1)} disabled={busy}>Назад к описанию</button>
         </form>
       )}
