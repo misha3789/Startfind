@@ -294,7 +294,10 @@ class PortfolioItem(Base):
     __tablename__ = "portfolio_items"
     __table_args__ = (
         CheckConstraint("length(trim(title)) BETWEEN 1 AND 120", name="ck_portfolio_items_title"),
-        CheckConstraint("lower(substr(url, 1, 8)) = 'https://' AND length(url) <= 2048", name="ck_portfolio_items_https_url"),
+        CheckConstraint(
+            "lower(substr(url, 1, 8)) = 'https://' AND length(url) <= 2048",
+            name="ck_portfolio_items_https_url",
+        ),
         CheckConstraint("description IS NULL OR length(description) <= 1000", name="ck_portfolio_items_description"),
         Index("ix_portfolio_items_profile_created", "specialist_profile_id", "created_at"),
     )
