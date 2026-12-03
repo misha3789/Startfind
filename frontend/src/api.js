@@ -61,6 +61,8 @@ export const api = {
   removeFavorite: (target_type, target_id) => request("DELETE", `/me/favorites/${target_type}/${target_id}`),
   getCatalogSpecialists: (filters) => request("GET", `/catalog/specialists${queryString(filters)}`),
   getSpecialist: (profileId) => request("GET", `/catalog/specialists/${profileId}`),
+  getRecommendedProjects: () => request("GET", "/me/recommendations/projects"),
+  getRecommendedSpecialists: () => request("GET", "/me/recommendations/specialists"),
   getDashboard: (role) => request("GET", `/me/dashboard?role=${encodeURIComponent(role)}`),
   getFounderInbox: () => request("GET", "/me/applications/inbox?limit=50"),
   getMyTeams: () => request("GET", "/me/team"),
