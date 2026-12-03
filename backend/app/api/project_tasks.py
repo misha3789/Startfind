@@ -1,16 +1,14 @@
 """Shared task board for project owners and active team members."""
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
-from typing import Annotated
-
 from ..access import current_user, get_session, require_owner, require_role
-from ..errors import AccessError, NotFoundError, RuleError, SystemAppError, ValidationAppError
+from ..errors import AccessError, NotFoundError, SystemAppError, ValidationAppError
 from ..models import Notification, Project, ProjectTask, SpecialistProfile, TeamMember, User
 
 router = APIRouter(tags=["project-tasks"])
