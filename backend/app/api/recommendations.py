@@ -221,7 +221,6 @@ def recommend_specialists(
     role_ids = [role.id for role in roles]
     required = _required_by_role(session, role_ids)
     member_counts = _active_member_counts(session, role_ids)
-    role_by_id = {role.id: role for role in roles}
 
     profile_rows = session.execute(
         select(SpecialistProfile, User)
