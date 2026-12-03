@@ -50,6 +50,7 @@ class ApplicationOut(BaseModel):
     project_title: str
     role_id: int
     role_title: str
+    role_status: str
     status: str
     motivation: str | None
     confirmed_hours: int
@@ -98,6 +99,7 @@ def _application_out(
         project_title=project.title,
         role_id=role.id,
         role_title=role.title,
+        role_status=role.status,
         status=application.status,
         motivation=application.motivation,
         confirmed_hours=application.confirmed_hours,
@@ -299,6 +301,8 @@ def decide_application(
                     status="active",
                 )
             )
+            if occupied + 1 >= role.places:
+                role.status = "closed"
             application.status = "accepted"
             application.rejection_reason = None
         else:

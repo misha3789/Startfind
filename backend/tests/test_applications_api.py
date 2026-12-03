@@ -113,6 +113,13 @@ def test_only_project_owner_can_review_applications_and_capacity_is_enforced(cli
         json={"motivation": "Готов участвовать в проекте.", "confirmed_hours": 8},
     )
     assert first.status_code == 201
+    specialist_two = _setup_specialist(client, login, skill, tg_id=82008)
+    second = client.post(
+        f"/roles/{role_id}/applications",
+        headers=specialist_two,
+        json={"motivation": "Есть время и опыт для команды.", "confirmed_hours": 8},
+    )
+    assert second.status_code == 201
 
     another_founder = login(tg_id=82007, name="Другой основатель")
     assert client.post("/me/roles", json={"role": "founder"}, headers=another_founder).status_code == 200
@@ -125,6 +132,16 @@ def test_only_project_owner_can_review_applications_and_capacity_is_enforced(cli
         json={"status": "accepted"},
     )
     assert accepted.status_code == 200
+    assert accepted.json()["role_status"] == "closed"
+
+    full_role = client.patch(
+        f"/applications/{second.json()['id']}",
+        headers=founder_headers,
+        json={"status": "accepted"},
+    )
+    assert full_role.status_code == 409
+    assert full_role.json()["code"] == "RULE_ROLE_CLOSED"
+
     assert client.post(
         f"/roles/{role_id}/applications",
         headers=specialist_one,

@@ -78,12 +78,19 @@ export default function ProjectApplications({ projectId }) {
             <a className="portfolio-link" href={application.candidate_portfolio} target="_blank" rel="noreferrer">Открыть портфолио ↗</a>
           )}
           {["sent", "viewed", "postponed"].includes(application.status) && (
-            <div className="application-actions">
-              <button className="primary-button" disabled={busyId === application.id} onClick={() => decide(application, "accepted")}>
-                {busyId === application.id ? "Сохраняем…" : "Принять"}
-              </button>
-              <button className="secondary-button" disabled={busyId === application.id} onClick={() => decide(application, "rejected")}>Отклонить</button>
-            </div>
+            <>
+              {application.role_status !== "open" && (
+                <p className="muted small-meta">Набор на эту роль уже закрыт. Заявку можно отклонить, но принять нового участника нельзя.</p>
+              )}
+              <div className="application-actions">
+                {application.role_status === "open" && (
+                  <button className="primary-button" disabled={busyId === application.id} onClick={() => decide(application, "accepted")}>
+                    {busyId === application.id ? "Сохраняем…" : "Принять"}
+                  </button>
+                )}
+                <button className="secondary-button" disabled={busyId === application.id} onClick={() => decide(application, "rejected")}>Отклонить</button>
+              </div>
+            </>
           )}
         </article>
       ))}
