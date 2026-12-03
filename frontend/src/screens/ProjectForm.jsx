@@ -95,7 +95,7 @@ export default function ProjectForm({ initialProject = null, onCreated, onCancel
           ))}
           <button type="button" className="link" onClick={() => setRoles((items) => [...items, blankRole()])} disabled={busy}>+ Добавить роль</button>
           <ErrorMessage error={error} />
-          <button className="primary-button" disabled={busy || roles.some((r) => !r.title.trim() || r.skills.length === 0)}>{busy ? "Сохраняем…" : initialProject ? "Сохранить изменения" : "Сохранить роли и опубликовать"}</button>
+          <button className="primary-button" disabled={busy || roles.some((r) => !r.title.trim() || r.skills.length === 0)}>{busy ? "Сохраняем…" : initialProject?.status === "draft" ? "Сохранить и опубликовать" : initialProject ? "Сохранить изменения" : "Сохранить роли и опубликовать"}</button>
           <button type="button" className="link" onClick={() => setStep(1)} disabled={busy}>Назад к описанию</button>
         </form>
       )}
