@@ -1,9 +1,10 @@
 """SQLAlchemy models for the canonical Startfind MVP data contract."""
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -311,6 +312,33 @@ class PortfolioItem(Base):
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
     category: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class ProjectTask(Base):
+    """A small actionable task owned by a project team."""
+
+    __tablename__ = "project_tasks"
+    __table_args__ = (
+        CheckConstraint("status IN ('todo', 'in_progress', 'done')", name="ck_project_tasks_status"),
+        CheckConstraint("length(trim(title)) BETWEEN 1 AND 160", name="ck_project_tasks_title"),
+        CheckConstraint("description IS NULL OR length(description) <= 1500", name="ck_project_tasks_description"),
+        Index("ix_project_tasks_project_status_due", "project_id", "status", "due_date"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    assigned_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("team_members.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(1500))
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="todo", server_default="todo")
+    due_date: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
 
 
 EXPECTED_TABLES = tuple(Base.metadata.tables)
