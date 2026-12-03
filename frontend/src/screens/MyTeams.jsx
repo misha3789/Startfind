@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import Icon from "../components/Icon.jsx";
+import ProjectChat from "./ProjectChat.jsx";
 
 export default function MyTeams() {
   const [teams, setTeams] = useState([]);
@@ -65,6 +66,7 @@ export default function MyTeams() {
               <div className="team-meta-row"><Icon name="user" size={15} /><span>Ваша роль: {team.role_title}</span></div>
               {team.portfolio && <a className="portfolio-link" href={team.portfolio} target="_blank" rel="noreferrer">Ваше портфолио <Icon name="arrow" size={13} /></a>}
               <div className="team-card-footer"><span className="muted small-meta">С {new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium" }).format(new Date(team.joined_at))}</span><span className="team-active-dot"></span></div>
+              <ProjectChat projectId={team.project_id} projectTitle={team.project_title} />
               {leavingId === team.id ? (
                 <div className="leave-team-confirm"><span>Выйти из этой команды?</span><button className="roster-confirm-remove" disabled={busyId === team.id} onClick={() => leave(team)}>{busyId === team.id ? "Выходим…" : "Подтвердить"}</button><button className="roster-cancel-remove" onClick={() => setLeavingId(null)}>Отмена</button></div>
               ) : (

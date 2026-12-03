@@ -67,4 +67,6 @@ export const api = {
   getMyApplications: () => request("GET", "/me/applications"),
   getProjectApplications: (projectId) => request("GET", `/projects/${projectId}/applications`),
   updateApplication: (applicationId, decision) => request("PATCH", `/applications/${applicationId}`, decision),
+  getProjectMessages: (projectId, params = {}) => request("GET", `/projects/${projectId}/messages${queryString(params)}`),
+  sendProjectMessage: (projectId, body) => request("POST", `/projects/${projectId}/messages`, { body }),
 };

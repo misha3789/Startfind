@@ -239,4 +239,21 @@ class Notification(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ProjectMessage(Base):
+    __tablename__ = "project_messages"
+    __table_args__ = (
+        CheckConstraint(
+            "length(trim(body)) >= 1 AND length(body) <= 2000",
+            name="ck_project_messages_body_length",
+        ),
+        Index("ix_project_messages_project_id_id", "project_id", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
 EXPECTED_TABLES = tuple(Base.metadata.tables)
