@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..access import current_user, get_session
 from ..errors import NotFoundError, SystemAppError
-from ..models import Project, ProjectMessage, SpecialistProfile, TeamMember, User
+from ..models import Notification, Project, ProjectMessage, SpecialistProfile, TeamMember, User
 
 router = APIRouter(tags=["project-chat"])
 MessageBody = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -97,13 +97,37 @@ def send_project_message(
     session: Session = Depends(get_session),
 ) -> MessageOut:
     """Only the project owner and current team members can send messages."""
-    _project_for_member(session, project_id, user)
+    project = _project_for_member(session, project_id, user)
     message = ProjectMessage(
         project_id=project_id,
         sender_id=user.id,
         body=body.body,
     )
     session.add(message)
+    recipient_ids = set(
+        session.scalars(
+            select(SpecialistProfile.user_id)
+            .join(TeamMember, TeamMember.specialist_profile_id == SpecialistProfile.id)
+            .where(
+                TeamMember.project_id == project_id,
+                TeamMember.status == "active",
+            )
+        )
+    )
+    recipient_ids.add(project.owner_id)
+    recipient_ids.discard(user.id)
+    preview = body.body.strip()
+    if len(preview) > 120:
+        preview = f"{preview[:117]}…"
+    session.add_all(
+        Notification(
+            user_id=recipient_id,
+            project_id=project_id,
+            type="project_message",
+            message=f"{user.name} написал в чате проекта «{project.title}»: {preview}",
+        )
+        for recipient_id in recipient_ids
+    )
     try:
         session.commit()
         session.refresh(message)

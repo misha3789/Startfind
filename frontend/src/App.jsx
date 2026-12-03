@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ErrorMessage from "./components/ErrorMessage.jsx";
 import Icon from "./components/Icon.jsx";
+import NotificationBell from "./components/NotificationBell.jsx";
 import RoleSwitcher from "./components/RoleSwitcher.jsx";
 import Home from "./screens/Home.jsx";
 import RoleSelect from "./screens/RoleSelect.jsx";
@@ -65,6 +66,7 @@ function Shell() {
             <div><strong>Startfind</strong><small>Связи, из которых вырастают стартапы</small></div>
           </div>
           <div className="header-account">
+            <NotificationBell userRole={activeRole} onNavigate={setTab} />
             <span className="header-avatar">{(user.name || "S").slice(0, 1).toUpperCase()}</span>
             <span className="header-user-name">{user.name}</span>
           </div>

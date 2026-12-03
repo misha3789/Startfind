@@ -69,4 +69,7 @@ export const api = {
   updateApplication: (applicationId, decision) => request("PATCH", `/applications/${applicationId}`, decision),
   getProjectMessages: (projectId, params = {}) => request("GET", `/projects/${projectId}/messages${queryString(params)}`),
   sendProjectMessage: (projectId, body) => request("POST", `/projects/${projectId}/messages`, { body }),
+  getNotifications: (params = {}) => request("GET", `/me/notifications${queryString(params)}`),
+  markNotificationRead: (notificationId) => request("PATCH", `/me/notifications/${notificationId}/read`),
+  markAllNotificationsRead: () => request("POST", "/me/notifications/read-all"),
 };

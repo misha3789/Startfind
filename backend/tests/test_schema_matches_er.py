@@ -16,6 +16,12 @@ EXTRA_TABLES = {
         "foreign_keys": {"project_id": "projects", "sender_id": "users"},
     }
 }
+EXTRA_COLUMNS = {
+    "notifications": {"read_at", "project_id", "application_id"},
+}
+EXTRA_FOREIGN_KEYS = {
+    "notifications": {"project_id": "projects", "application_id": "applications"},
+}
 
 
 def test_canonical_entities_and_additive_product_tables_exist(engine):
@@ -28,7 +34,8 @@ def test_canonical_columns_match_contract(engine):
     insp = inspect(engine)
     for table_name, table in TABLES.items():
         actual = {column["name"] for column in insp.get_columns(table_name)}
-        assert actual == set(table["columns"]), f"{table_name}: колонки не совпадают с ADR-001"
+        expected = set(table["columns"]) | EXTRA_COLUMNS.get(table_name, set())
+        assert actual == expected, f"{table_name}: колонки не совпадают с ADR-001"
 
 
 def test_additive_product_table_columns_match(engine):
@@ -49,9 +56,11 @@ def test_unique_constraints_present(engine):
 
 def test_foreign_keys_present(engine):
     insp = inspect(engine)
-    expected_tables = {**FOREIGN_KEYS, **{
-        name: table["foreign_keys"] for name, table in EXTRA_TABLES.items()
-    }}
+    expected_tables = {
+        **FOREIGN_KEYS,
+        **{name: table["foreign_keys"] for name, table in EXTRA_TABLES.items()},
+        **EXTRA_FOREIGN_KEYS,
+    }
     for table, expected in expected_tables.items():
         found = {fk["constrained_columns"][0]: fk["referred_table"] for fk in insp.get_foreign_keys(table)}
         for column, target in expected.items():

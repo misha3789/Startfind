@@ -18,6 +18,7 @@ from ..models import (
     SpecialistProfile,
     SpecialistSkill,
     Skill,
+    Notification,
     TeamMember,
     User,
 )
@@ -195,6 +196,16 @@ def create_application(
     )
     session.add(application)
     try:
+        session.flush()
+        session.add(
+            Notification(
+                user_id=project.owner_id,
+                project_id=project.id,
+                application_id=application.id,
+                type="application_received",
+                message=f"{user.name} откликнулся на роль «{role.title}» в проекте «{project.title}».",
+            )
+        )
         session.commit()
     except IntegrityError:
         session.rollback()
@@ -310,6 +321,21 @@ def decide_application(
         else:
             application.status = "rejected"
             application.rejection_reason = (body.rejection_reason or "").strip() or None
+        notification_type = "application_accepted" if body.status == "accepted" else "application_rejected"
+        notification_message = (
+            f"Ваша заявка на роль «{role.title}» в проекте «{project.title}» принята."
+            if body.status == "accepted"
+            else f"Ваша заявка на роль «{role.title}» в проекте «{project.title}» отклонена."
+        )
+        session.add(
+            Notification(
+                user_id=candidate.id,
+                project_id=project.id,
+                application_id=application.id,
+                type=notification_type,
+                message=notification_message,
+            )
+        )
         session.commit()
     except RuleError:
         session.rollback()
