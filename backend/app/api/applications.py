@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from ..access import current_user, get_session, require_owner, require_role
+from ..access import get_session, require_owner, require_role
 from ..errors import NotFoundError, RuleError, SystemAppError
 from ..models import (
     ACTIVE_APPLICATION_STATUSES,
