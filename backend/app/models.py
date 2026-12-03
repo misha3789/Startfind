@@ -260,4 +260,32 @@ class ProjectMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
+class Favorite(Base):
+    """A user's saved project or specialist profile."""
+
+    __tablename__ = "favorites"
+    __table_args__ = (
+        CheckConstraint(
+            "(target_type = 'project' AND project_id IS NOT NULL AND specialist_profile_id IS NULL) "
+            "OR (target_type = 'specialist' AND specialist_profile_id IS NOT NULL AND project_id IS NULL)",
+            name="ck_favorites_target",
+        ),
+        CheckConstraint("target_type IN ('project', 'specialist')", name="ck_favorites_target_type"),
+        UniqueConstraint("user_id", "project_id", name="uq_favorites_user_project"),
+        UniqueConstraint("user_id", "specialist_profile_id", name="uq_favorites_user_specialist"),
+        Index("ix_favorites_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    target_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    specialist_profile_id: Mapped[int | None] = mapped_column(
+        ForeignKey("specialist_profiles.id", ondelete="CASCADE")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 EXPECTED_TABLES = tuple(Base.metadata.tables)
