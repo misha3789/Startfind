@@ -167,3 +167,57 @@ def test_team_roster_and_role_recruitment_controls(client, login, session, app):
 
     # The specialist still sees their accepted team assignment after the project is reopened.
     assert len(client.get("/me/team", headers=specialist).json()) == 1
+
+
+def test_specialist_can_leave_team_and_reopen_filled_role(client, login, session):
+    owner, project, skill = _create_published(client, login, session, tg_id=83041, places=1)
+    specialist = _make_specialist(client, login, skill, tg_id=83042)
+    role_id = project["roles"][0]["id"]
+    submitted = client.post(
+        f"/roles/{role_id}/applications",
+        headers=specialist,
+        json={"motivation": "Готов участвовать в проекте.", "confirmed_hours": 8},
+    )
+    assert submitted.status_code == 201
+    accepted = client.patch(
+        f"/applications/{submitted.json()['id']}",
+        headers=owner,
+        json={"status": "accepted"},
+    )
+    assert accepted.status_code == 200
+    assert accepted.json()["role_status"] == "closed"
+
+    membership = client.get("/me/team", headers=specialist).json()[0]
+    left = client.delete(f"/me/team/{membership['id']}", headers=specialist)
+    assert left.status_code == 200
+    assert left.json()["status"] == "left"
+    assert left.json()["role_status"] == "open"
+    assert client.get("/me/team", headers=specialist).json() == []
+    project_after = client.get(f"/projects/{project['id']}", headers=owner).json()
+    assert project_after["roles"][0]["status"] == "open"
+
+
+def test_founder_can_remove_a_team_member(client, login, session):
+    owner, project, skill = _create_published(client, login, session, tg_id=83051, places=1)
+    specialist = _make_specialist(client, login, skill, tg_id=83052)
+    role_id = project["roles"][0]["id"]
+    submitted = client.post(
+        f"/roles/{role_id}/applications",
+        headers=specialist,
+        json={"motivation": "Хочу помочь команде.", "confirmed_hours": 8},
+    )
+    assert submitted.status_code == 201
+    accepted = client.patch(
+        f"/applications/{submitted.json()['id']}",
+        headers=owner,
+        json={"status": "accepted"},
+    )
+    assert accepted.status_code == 200
+
+    membership = client.get(f"/projects/{project['id']}/team", headers=owner).json()[0]
+    removed = client.delete(f"/projects/{project['id']}/team/{membership['id']}", headers=owner)
+    assert removed.status_code == 200
+    assert removed.json()["status"] == "left"
+    assert removed.json()["role_status"] == "open"
+    assert client.get(f"/projects/{project['id']}/team", headers=owner).json() == []
+    assert client.get(f"/projects/{project['id']}/team", headers=specialist).json() == []

@@ -166,3 +166,92 @@ def update_project_recruitment(
         session.rollback()
         raise SystemAppError("SYS_TRANSACTION_FAILED") from None
     return {"project_id": project.id, "status": project.recruitment_status}
+
+def _finish_membership(
+    session: Session,
+    member: TeamMember,
+    project: Project,
+    role: ProjectRole,
+    now: datetime,
+) -> dict:
+    member.status = "left"
+    remaining = session.scalar(
+        select(func.count(TeamMember.id)).where(
+            TeamMember.project_role_id == role.id,
+            TeamMember.status == "active",
+        )
+    ) or 0
+    if (
+        remaining < role.places
+        and project.status == "active"
+        and project.recruitment_status == "open"
+        and _is_visible(project, now)
+    ):
+        role.status = "open"
+    try:
+        session.commit()
+    except SQLAlchemyError:
+        session.rollback()
+        raise SystemAppError("SYS_TRANSACTION_FAILED") from None
+    return {"member_id": member.id, "status": member.status, "role_status": role.status}
+
+
+@router.delete("/projects/{project_id}/team/{member_id}")
+def remove_team_member(
+    project_id: int,
+    member_id: int,
+    user: User = Depends(require_role("founder")),
+    session: Session = Depends(get_session),
+    now: datetime = Depends(utc_now),
+) -> dict:
+    """A project owner can end an active membership and reopen a vacancy."""
+    project = session.get(Project, project_id)
+    if project is None:
+        raise NotFoundError()
+    require_owner(project.owner_id, user)
+    member = session.scalar(
+        select(TeamMember).where(
+            TeamMember.id == member_id,
+            TeamMember.project_id == project_id,
+            TeamMember.status == "active",
+        )
+    )
+    if member is None:
+        raise NotFoundError()
+    role = session.scalar(
+        select(ProjectRole).where(ProjectRole.id == member.project_role_id).with_for_update()
+    )
+    if role is None:
+        raise NotFoundError()
+    return _finish_membership(session, member, project, role, now)
+
+
+@router.delete("/me/team/{member_id}")
+def leave_team(
+    member_id: int,
+    user: User = Depends(require_role("specialist")),
+    session: Session = Depends(get_session),
+    now: datetime = Depends(utc_now),
+) -> dict:
+    """A specialist can leave only their own active team membership."""
+    row = session.execute(
+        select(TeamMember, Project, ProjectRole)
+        .join(Project, Project.id == TeamMember.project_id)
+        .join(ProjectRole, ProjectRole.id == TeamMember.project_role_id)
+        .join(SpecialistProfile, SpecialistProfile.id == TeamMember.specialist_profile_id)
+        .where(
+            TeamMember.id == member_id,
+            TeamMember.status == "active",
+            SpecialistProfile.user_id == user.id,
+        )
+        .with_for_update()
+    ).first()
+    if row is None:
+        raise NotFoundError()
+    member, project, role = row
+    locked_role = session.scalar(
+        select(ProjectRole).where(ProjectRole.id == role.id).with_for_update()
+    )
+    if locked_role is None:
+        raise NotFoundError()
+    return _finish_membership(session, member, project, locked_role, now)
