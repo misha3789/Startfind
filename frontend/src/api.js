@@ -58,6 +58,8 @@ export const api = {
   getDashboard: (role) => request("GET", `/me/dashboard?role=${encodeURIComponent(role)}`),
   getFounderInbox: () => request("GET", "/me/applications/inbox?limit=50"),
   getMyTeams: () => request("GET", "/me/team"),
+  leaveTeam: (memberId) => request("DELETE", `/me/team/${memberId}`),
+  removeProjectMember: (projectId, memberId) => request("DELETE", `/projects/${projectId}/team/${memberId}`),
   getProjectTeam: (projectId) => request("GET", `/projects/${projectId}/team`),
   updateProjectRoleStatus: (projectId, roleId, status) => request("PATCH", `/projects/${projectId}/roles/${roleId}/status`, { status }),
   updateProjectRecruitment: (projectId, status) => request("PATCH", `/projects/${projectId}/recruitment`, { status }),

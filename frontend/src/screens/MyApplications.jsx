@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
+import Icon from "../components/Icon.jsx";
 
 const statusLabels = {
   sent: "Ожидает ответа",
@@ -54,7 +55,10 @@ export default function MyApplications() {
             <span className={`status-chip status-${item.status}`}>{statusLabels[item.status] || item.status}</span>
           </div>
           <p>{item.motivation}</p>
-          <p className="muted small-meta">Подтверждённая доступность: {item.confirmed_hours} ч/нед.</p>
+          <div className="my-application-meta">
+            <span className="muted small-meta"><Icon name="clock" size={13} /> {item.confirmed_hours} ч/нед.</span>
+            <span className="muted small-meta">Отправлен {new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium" }).format(new Date(item.created_at))}</span>
+          </div>
           {item.status === "rejected" && item.rejection_reason && <p className="muted">Комментарий основателя: {item.rejection_reason}</p>}
           {item.status === "accepted" && <p className="success-message">Основатель принял вашу заявку. Вы добавлены в команду проекта.</p>}
         </article>

@@ -675,3 +675,56 @@ small { line-height: 1.4; }
   .specialist-grid, .team-grid { grid-template-columns: 1fr; }
   .hero-actions { flex-direction: column; align-items: flex-start; }
 }
+
+
+/* Follow-up actions, saved drafts and richer activity */
+.resume-draft-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 13px 0 16px;
+  padding: 13px 14px;
+  border: 1px solid rgba(71,104,232,.2);
+  border-radius: 14px;
+  background: var(--soft);
+}
+.draft-banner-icon { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 12px; color: var(--accent); background: var(--surface); font-size: 19px; }
+.resume-draft-banner > div { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; }
+.resume-draft-banner strong { font-size: 11px; }
+.resume-draft-banner small { color: var(--muted); font-size: 10px; }
+.resume-draft-banner .secondary-button { min-height: 36px; padding: 6px 10px; white-space: nowrap; font-size: 10px; }
+.application-form-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.application-form-heading h4 { margin: 0; }
+.application-checking { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 10px; }
+.application-existing { display: flex; align-items: center; gap: 9px; margin-top: 12px; padding: 11px; border: 1px solid rgba(165,107,19,.18); border-radius: 11px; background: rgba(165,107,19,.055); }
+.application-existing.accepted-existing { border-color: rgba(22,128,74,.18); background: rgba(22,128,74,.055); }
+.existing-status-icon { display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 10px; color: #a56b13; background: rgba(165,107,19,.1); }
+.accepted-existing .existing-status-icon { color: #16804a; background: rgba(22,128,74,.1); }
+.application-existing > div { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; }
+.application-existing strong { font-size: 10px; }
+.application-existing small { color: var(--muted); font-size: 9px; }
+.my-application-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.my-application-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.roster-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.roster-remove, .roster-confirm-remove, .roster-cancel-remove {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: var(--muted);
+  background: var(--bg);
+  font-size: 9px;
+  font-weight: 750;
+}
+.roster-confirm-remove { border-color: rgba(190,66,66,.22); color: #b54747; background: rgba(190,66,66,.07); }
+.roster-cancel-remove { background: transparent; }
+.roster-remove:hover, .roster-confirm-remove:hover, .roster-cancel-remove:hover { filter: brightness(.97); }
+.leave-team-button { width: 100%; margin-top: 11px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: var(--bg); font-size: 10px; font-weight: 700; }
+.leave-team-confirm { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.leave-team-confirm span { flex: 1 0 100%; color: var(--muted); font-size: 10px; }
+@media (max-width: 560px) {
+  .resume-draft-banner { align-items: flex-start; flex-wrap: wrap; }
+  .resume-draft-banner .secondary-button { margin-left: 48px; }
+  .application-existing { flex-wrap: wrap; }
+  .application-existing > .status-chip { margin-left: 39px; }
+  .roster-actions { flex-direction: column; align-items: flex-end; }
+}

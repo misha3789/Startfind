@@ -26,6 +26,8 @@ export default function ProjectDetails({
   const [team, setTeam] = useState([]);
   const [busy, setBusy] = useState(false);
   const [busyRole, setBusyRole] = useState(null);
+  const [removingMember, setRemovingMember] = useState(null);
+  const [busyMember, setBusyMember] = useState(null);
   const [error, setError] = useState(null);
   const isOwner = Number(project.owner_id) === Number(currentUserId);
   const canManage = isOwner && activeRole === "founder";
@@ -95,6 +97,23 @@ export default function ProjectDetails({
   }
 
   const teamCountForRole = (roleId) => team.filter((member) => member.role_id === roleId).length;
+
+  async function removeMember(member) {
+    setBusyMember(member.id);
+    setError(null);
+    try {
+      await api.removeProjectMember(project.id, member.id);
+      setTeam((current) => current.filter((item) => item.id !== member.id));
+      setRemovingMember(null);
+      const refreshed = await api.getProject(project.id);
+      setProject(refreshed);
+      onChanged?.(refreshed);
+    } catch (e) {
+      setError(e.body ?? { code: "SYS_INTERNAL" });
+    } finally {
+      setBusyMember(null);
+    }
+  }
 
   return (
     <section className="project-details">
@@ -166,7 +185,18 @@ export default function ProjectDetails({
               <article className="roster-member" key={member.id}>
                 <span className="candidate-avatar">{(member.member_name || "S").slice(0, 1).toUpperCase()}</span>
                 <div><strong>{member.member_name}</strong><small>{member.role_title} · {member.direction || "Направление не указано"}</small></div>
-                <span className="team-active-dot" title="Активный участник" />
+                {canManage ? (
+                  <div className="roster-actions">
+                    {removingMember === member.id ? (
+                      <>
+                        <button className="roster-confirm-remove" disabled={busyMember === member.id} onClick={() => removeMember(member)}>{busyMember === member.id ? "…" : "Убрать"}</button>
+                        <button className="roster-cancel-remove" onClick={() => setRemovingMember(null)}>Отмена</button>
+                      </>
+                    ) : (
+                      <button className="roster-remove" onClick={() => setRemovingMember(member.id)}>Убрать</button>
+                    )}
+                  </div>
+                ) : <span className="team-active-dot" title="Активный участник" />}
               </article>
             ))}
           </div>

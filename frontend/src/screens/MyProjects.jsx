@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import ProjectForm from "./ProjectForm.jsx";
 import ProjectDetails from "./ProjectDetails.jsx";
+import { readDraft } from "../drafts.js";
 
 const statusLabels = { draft: "Черновик", active: "Активен", completed: "Завершён", archived: "В архиве" };
 const recruitmentLabels = { draft: "Не опубликован", open: "Идёт набор", closed: "Набор закрыт" };
@@ -15,6 +16,7 @@ export default function MyProjects({ user }) {
   const [editingProject, setEditingProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [savedDraft, setSavedDraft] = useState(() => Boolean(readDraft(`project:${user.id}:new`, null)));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,7 +59,7 @@ export default function MyProjects({ user }) {
       <ProjectForm
         userId={user.id}
         onCancel={() => setCreating(false)}
-        onCreated={(project) => { setCreating(false); setSelected(project); load(); }}
+        onCreated={(project) => { setCreating(false); setSavedDraft(false); setSelected(project); load(); }}
       />
     );
   }
@@ -72,6 +74,13 @@ export default function MyProjects({ user }) {
         <button className="primary-button" onClick={() => setCreating(true)}>Создать проект</button>
       </div>
       <ErrorMessage error={error} />
+      {savedDraft && !creating && (
+        <div className="resume-draft-banner">
+          <span className="draft-banner-icon"><span>✦</span></span>
+          <div><strong>У вас есть незавершённый проект</strong><small>Черновик сохранён на этом устройстве. Продолжите с того места, где остановились.</small></div>
+          <button className="secondary-button" onClick={() => setCreating(true)}>Продолжить <span aria-hidden="true">→</span></button>
+        </div>
+      )}
       {loading ? <p className="muted">Загружаем проекты…</p> : projects.length === 0 ? (
         <div className="empty-state">
           <h3>Пока нет проектов</h3>

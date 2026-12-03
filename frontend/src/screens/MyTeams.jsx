@@ -7,6 +7,8 @@ export default function MyTeams() {
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [leavingId, setLeavingId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -21,6 +23,20 @@ export default function MyTeams() {
   }
 
   useEffect(() => { load(); }, []);
+
+  async function leave(team) {
+    setBusyId(team.id);
+    setError(null);
+    try {
+      await api.leaveTeam(team.id);
+      setTeams((current) => current.filter((item) => item.id !== team.id));
+      setLeavingId(null);
+    } catch (e) {
+      setError(e.body ?? { code: "SYS_INTERNAL" });
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <section className="teams-screen">
@@ -47,8 +63,13 @@ export default function MyTeams() {
               <p className="muted">{team.role_title}</p>
               <div className="team-meta-row"><Icon name="clock" size={15} /><span>{team.hours_per_week} часов в неделю</span></div>
               <div className="team-meta-row"><Icon name="user" size={15} /><span>Ваша роль: {team.role_title}</span></div>
-              {team.portfolio && <a className="portfolio-link" href={team.portfolio} target="_blank" rel="noreferrer">Портфолио участника <Icon name="arrow" size={13} /></a>}
+              {team.portfolio && <a className="portfolio-link" href={team.portfolio} target="_blank" rel="noreferrer">Ваше портфолио <Icon name="arrow" size={13} /></a>}
               <div className="team-card-footer"><span className="muted small-meta">С {new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium" }).format(new Date(team.joined_at))}</span><span className="team-active-dot"></span></div>
+              {leavingId === team.id ? (
+                <div className="leave-team-confirm"><span>Выйти из этой команды?</span><button className="roster-confirm-remove" disabled={busyId === team.id} onClick={() => leave(team)}>{busyId === team.id ? "Выходим…" : "Подтвердить"}</button><button className="roster-cancel-remove" onClick={() => setLeavingId(null)}>Отмена</button></div>
+              ) : (
+                <button className="leave-team-button" onClick={() => setLeavingId(team.id)}>Выйти из команды</button>
+              )}
             </article>
           ))}
         </div>
