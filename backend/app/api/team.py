@@ -179,6 +179,7 @@ def _finish_membership(
         select(func.count(TeamMember.id)).where(
             TeamMember.project_role_id == role.id,
             TeamMember.status == "active",
+            TeamMember.id != member.id,
         )
     ) or 0
     if (
