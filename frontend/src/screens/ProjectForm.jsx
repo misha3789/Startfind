@@ -20,7 +20,9 @@ export default function ProjectForm({ onCreated, onCancel }) {
     event.preventDefault();
     setBusy(true); setError(null);
     try {
-      const saved = await api.createProject(project);
+      const saved = projectId
+        ? await api.updateProject(projectId, project)
+        : await api.createProject(project);
       setProjectId(saved.id);
       setStep(2);
     } catch (e) {
@@ -32,7 +34,11 @@ export default function ProjectForm({ onCreated, onCancel }) {
     event.preventDefault();
     setBusy(true); setError(null);
     try {
-      await api.updateProject(projectId, { roles });
+      const normalizedRoles = roles.map((role) => ({
+        ...role,
+        tasks: role.tasks?.trim() || null,
+      }));
+      await api.updateProject(projectId, { roles: normalizedRoles });
       const published = await api.publishProject(projectId);
       onCreated?.(published);
     } catch (e) {
