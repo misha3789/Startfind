@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -92,6 +92,11 @@ def add_portfolio_item(
     session: Session = Depends(get_session),
 ) -> PortfolioItemOut:
     profile = _profile(session, user.id)
+    item_count = session.scalar(
+        select(func.count(PortfolioItem.id)).where(PortfolioItem.specialist_profile_id == profile.id)
+    ) or 0
+    if item_count >= 20:
+        raise RuleError("RULE_PORTFOLIO_LIMIT_REACHED")
     item = PortfolioItem(
         specialist_profile_id=profile.id,
         title=body.title,
