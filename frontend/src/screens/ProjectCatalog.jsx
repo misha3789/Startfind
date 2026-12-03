@@ -9,6 +9,8 @@ export default function ProjectCatalog({ user, activeRole }) {
   const [projects, setProjects] = useState([]);
   const [selected, setSelected] = useState(null);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -17,8 +19,12 @@ export default function ProjectCatalog({ user, activeRole }) {
     const timer = window.setTimeout(() => {
       setLoading(true);
       setError(null);
-      api.getCatalogProjects({ query })
-        .then((items) => { if (alive) setProjects(items); })
+      api.getCatalogProjects({ query, page, limit: 20 })
+        .then((items) => {
+          if (!alive) return;
+          setProjects((current) => page === 1 ? items : [...current, ...items]);
+          setHasMore(items.length === 20);
+        })
         .catch((e) => { if (alive) setError(e.body ?? { code: "SYS_INTERNAL" }); })
         .finally(() => { if (alive) setLoading(false); });
     }, 220);
@@ -26,9 +32,13 @@ export default function ProjectCatalog({ user, activeRole }) {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, page]);
 
-  const reload = () => api.getCatalogProjects({ query }).then(setProjects).catch((e) => {
+  const reload = () => api.getCatalogProjects({ query, page: 1, limit: 20 }).then((items) => {
+    setProjects(items);
+    setPage(1);
+    setHasMore(items.length === 20);
+  }).catch((e) => {
     setError(e.body ?? { code: "SYS_INTERNAL" });
   });
 
@@ -60,13 +70,17 @@ export default function ProjectCatalog({ user, activeRole }) {
         <input
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setProjects([]);
+            setPage(1);
+            setQuery(event.target.value);
+          }}
           placeholder="Например, образование или AI"
           maxLength="100"
         />
       </label>
       <ErrorMessage error={error} />
-      {loading ? <p className="muted">Ищем подходящие стартапы…</p> : projects.length === 0 ? (
+      {loading && page === 1 && projects.length === 0 ? <p className="muted">Ищем подходящие стартапы…</p> : projects.length === 0 ? (
         <div className="empty-state">
           <h3>Пока нет подходящих проектов</h3>
           <p className="muted">{query ? "Попробуйте изменить поисковый запрос." : "Новые проекты появятся здесь после публикации основателями."}</p>
@@ -99,6 +113,12 @@ export default function ProjectCatalog({ user, activeRole }) {
               </article>
             ))}
           </div>
+          {loading && page > 1 && <p className="muted helper">Загружаем ещё проекты…</p>}
+          {hasMore && !loading && (
+            <button className="secondary-button load-more-button" onClick={() => setPage((current) => current + 1)}>
+              Показать ещё проекты
+            </button>
+          )}
         </>
       )}
     </section>
