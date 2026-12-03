@@ -1,10 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import SkillPicker from "../components/SkillPicker.jsx";
+import { clearDraft, readDraft, writeDraft } from "../drafts.js";
 
-export default function Profile({ activeRole }) {
-  const [form, setForm] = useState({ direction: "", skills: [], hours_per_week: 0, portfolio: "" });
+const emptyProfile = { direction: "", skills: [], hours_per_week: 0, portfolio: "" };
+
+export default function Profile({ activeRole, userId }) {
+  const draftKey = `profile:${userId ?? "local"}`;
+  const savedDraft = readDraft(draftKey, null);
+  const [form, setForm] = useState(savedDraft ?? emptyProfile);
+  const [dirty, setDirty] = useState(Boolean(savedDraft));
+  const dirtyRef = useRef(Boolean(savedDraft));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -14,20 +21,28 @@ export default function Profile({ activeRole }) {
     let alive = true;
     if (activeRole !== "specialist") {
       setLoading(false);
-      return undefined;
+      return () => { alive = false; };
     }
     api.getProfile()
       .then((data) => {
-        if (alive) setForm({ ...data, portfolio: data.portfolio ?? "" });
+        if (alive && !dirtyRef.current) setForm({ ...data, portfolio: data.portfolio ?? "" });
       })
       .catch((e) => {
         if (alive && e.body?.code !== "RULE_PROFILE_REQUIRED") setError(e.body ?? { code: "SYS_INTERNAL" });
       })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [activeRole]);
+  }, [activeRole, userId]);
 
-  const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  useEffect(() => {
+    if (dirty) writeDraft(draftKey, form);
+  }, [draftKey, form, dirty]);
+
+  const update = (field, value) => {
+    dirtyRef.current = true;
+    setDirty(true);
+    setForm((current) => ({ ...current, [field]: value }));
+  };
 
   async function save(event) {
     event.preventDefault();
@@ -35,14 +50,17 @@ export default function Profile({ activeRole }) {
     setError(null);
     setNotice("");
     try {
-      await api.saveProfile({
+      const saved = await api.saveProfile({
         direction: form.direction,
         skills: form.skills,
         hours_per_week: Number(form.hours_per_week),
         portfolio: form.portfolio.trim() || null,
       });
-      const refreshed = await api.getProfile();
-      setForm({ ...refreshed, portfolio: refreshed.portfolio ?? "" });
+      const refreshed = { ...saved, portfolio: saved.portfolio ?? "" };
+      setForm(refreshed);
+      clearDraft(draftKey);
+      dirtyRef.current = false;
+      setDirty(false);
       setNotice("Профиль успешно сохранён.");
     } catch (e) {
       setError(e.body ?? { code: "SYS_INTERNAL" });
@@ -51,13 +69,15 @@ export default function Profile({ activeRole }) {
     }
   }
 
-  if (activeRole !== "specialist") return <section><h1>Мой профиль</h1><p className="muted">Переключитесь на роль «Специалист», чтобы заполнить профиль.</p></section>;
+  if (activeRole !== "specialist") {
+    return <section><h1>Мой профиль</h1><p className="muted">Переключитесь на роль «Специалист», чтобы заполнить профиль.</p></section>;
+  }
   if (loading) return <p className="muted">Загрузка профиля…</p>;
 
   return (
     <section>
       <h1>Мой профиль</h1>
-      <p className="muted">Заполните информацию о навыках и доступности для участия в проектах.</p>
+      <p className="muted">Расскажите о навыках, опыте и времени, которое готовы уделять стартапам.</p>
       <form className="form" onSubmit={save}>
         <SkillPicker
           direction={form.direction}
@@ -66,7 +86,7 @@ export default function Profile({ activeRole }) {
           onChange={(value) => update("skills", value)}
         />
         <label className="field">
-          <span>Сколько часов в неделю готовы уделять проекту?</span>
+          <span>Сколько часов в неделю готовы уделять проектам?</span>
           <input type="number" min="0" max="40" step="1" value={form.hours_per_week} onChange={(e) => update("hours_per_week", e.target.value)} required />
         </label>
         <label className="field">
@@ -81,6 +101,7 @@ export default function Profile({ activeRole }) {
           />
           <small className="muted">{form.portfolio.length}/2048 символов. Только HTTPS-ссылка.</small>
         </label>
+        {dirty && <p className="muted helper">Есть несохранённые изменения. Черновик хранится на этом устройстве.</p>}
         <ErrorMessage error={error} />
         {notice && <p className="success-message" role="status">{notice}</p>}
         <button className="primary-button" type="submit" disabled={saving || !form.direction || form.skills.length === 0}>

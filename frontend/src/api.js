@@ -1,6 +1,5 @@
 import { getInitData } from "./telegram.js";
 
-/** Ошибка API в едином формате {code, message, fields, request_id}. */
 export class ApiError extends Error {
   constructor(body, status) {
     super(body?.message || "Ошибка запроса");
@@ -18,23 +17,31 @@ async function request(method, path, json) {
   try {
     res = await fetch(path, { method, headers, body: json === undefined ? undefined : JSON.stringify(json) });
   } catch {
-    // сеть недоступна: показываем как недоступность сервиса
     throw new ApiError({ code: "SYS_DB_UNAVAILABLE" }, 0);
   }
   let data = null;
   try {
     data = await res.json();
   } catch {
-    /* пустое или не-JSON тело */
+    // Empty or non-JSON response.
   }
   if (!res.ok) throw new ApiError(data?.code ? data : { code: "SYS_INTERNAL" }, res.status);
   return data;
 }
 
+function queryString(params = {}) {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && String(value).trim() !== "") search.set(key, String(value));
+  });
+  const result = search.toString();
+  return result ? `?${result}` : "";
+}
+
 export const api = {
-  login: () => request("POST", "/auth/telegram"),   // -> {id, name, roles}
-  me: () => request("GET", "/me"),                  // -> {id, name, roles}
-  addRole: (role) => request("POST", "/me/roles", { role }), // -> {roles}; role: specialist | founder
+  login: () => request("POST", "/auth/telegram"),
+  me: () => request("GET", "/me"),
+  addRole: (role) => request("POST", "/me/roles", { role }),
   directions: () => request("GET", "/directions"),
   searchSkills: (query) => request("GET", `/skills?query=${encodeURIComponent(query)}`),
   getProfile: () => request("GET", "/me/profile"),
@@ -45,4 +52,9 @@ export const api = {
   updateProject: (id, project) => request("PATCH", `/projects/${id}`, project),
   publishProject: (id) => request("POST", `/projects/${id}/publish`),
   confirmProject: (id) => request("POST", `/projects/${id}/confirm`),
+  getCatalogProjects: (filters) => request("GET", `/catalog/projects${queryString(filters)}`),
+  applyToRole: (roleId, application) => request("POST", `/roles/${roleId}/applications`, application),
+  getMyApplications: () => request("GET", "/me/applications"),
+  getProjectApplications: (projectId) => request("GET", `/projects/${projectId}/applications`),
+  updateApplication: (applicationId, decision) => request("PATCH", `/applications/${applicationId}`, decision),
 };

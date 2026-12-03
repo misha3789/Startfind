@@ -3,10 +3,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from .api.applications import router as applications_router
 from .api.auth import router as auth_router
 from .api.catalog import router as catalog_router
 from .api.not_found import install_not_found_handler
 from .api.profile import router as profile_router
+from .api.project_catalog import router as project_catalog_router
 from .api.projects import router as projects_router
 from .config import Settings, get_settings
 from .db import make_engine, make_session_factory
@@ -35,6 +37,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(catalog_router)
     app.include_router(profile_router)
     app.include_router(projects_router)
+    app.include_router(project_catalog_router)
+    app.include_router(applications_router)
 
     @app.get("/health")
     def health() -> dict:

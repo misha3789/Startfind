@@ -3,17 +3,17 @@ import ErrorMessage from "./components/ErrorMessage.jsx";
 import RoleSwitcher from "./components/RoleSwitcher.jsx";
 import Home from "./screens/Home.jsx";
 import RoleSelect from "./screens/RoleSelect.jsx";
-import Stub from "./screens/Stub.jsx";
 import Profile from "./screens/Profile.jsx";
 import MyProjects from "./screens/MyProjects.jsx";
+import ProjectCatalog from "./screens/ProjectCatalog.jsx";
+import MyApplications from "./screens/MyApplications.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
 
-// Навигация MVP.
 const TABS = [
   { id: "home", label: "Главная" },
+  { id: "catalog", label: "Каталог" },
+  { id: "activity", founderLabel: "Мои проекты", specialistLabel: "Мои заявки" },
   { id: "profile", label: "Профиль" },
-  { id: "teams", label: "Команды" },
-  { id: "settings", label: "Настройки" },
 ];
 
 function Shell() {
@@ -21,9 +21,8 @@ function Shell() {
   const [tab, setTab] = useState("home");
   const [addingRole, setAddingRole] = useState(false);
 
-  if (status === "loading") return <main className="content muted">Загрузка…</main>;
+  if (status === "loading") return <main className="content muted">Загрузка Startfind…</main>;
   if (status === "error") {
-    // AUTH_INVALID_INIT_DATA: открыто вне Telegram или сессия устарела
     return (
       <main className="content">
         <h1>Startfind</h1>
@@ -32,11 +31,7 @@ function Shell() {
     );
   }
   if (user.roles.length === 0) {
-    return (
-      <main className="content">
-        <RoleSelect />
-      </main>
-    );
+    return <main className="content"><RoleSelect /></main>;
   }
   if (addingRole) {
     return (
@@ -50,26 +45,39 @@ function Shell() {
   return (
     <div className="app">
       <header className="header">
+        <div className="brand-row">
+          <div className="brand-mark" aria-hidden="true">S</div>
+          <div><strong>Startfind</strong><small>Платформа для стартап-команд</small></div>
+        </div>
         <RoleSwitcher onAddRole={() => setAddingRole(true)} />
       </header>
       <main className="content">
-        {tab === "home" ? <Home user={user} activeRole={activeRole} /> : tab === "profile" ? <Profile activeRole={activeRole} /> : tab === "teams" && activeRole === "founder" ? <MyProjects user={user} /> : <Stub title={tab === "teams" ? "Каталог проектов — скоро" : TABS.find((t) => t.id === tab).label} />}
+        {tab === "home" && <Home user={user} activeRole={activeRole} />}
+        {tab === "catalog" && <ProjectCatalog user={user} activeRole={activeRole} />}
+        {tab === "activity" && (activeRole === "founder" ? <MyProjects user={user} /> : <MyApplications />)}
+        {tab === "profile" && <Profile key={user.id} userId={user.id} activeRole={activeRole} />}
       </main>
-      <nav className="tabbar">
-        {TABS.map((t) => (
-          <button key={t.id} className={t.id === tab ? "tab active" : "tab"} onClick={() => setTab(t.id)}>
-            {t.id === "teams" && activeRole === "founder" ? "Мои проекты" : t.id === "teams" ? "Каталог скоро" : t.label}
-          </button>
-        ))}
+      <nav className="tabbar" aria-label="Основная навигация">
+        {TABS.map((item) => {
+          const label = item.id === "activity"
+            ? (activeRole === "founder" ? item.founderLabel : item.specialistLabel)
+            : item.label;
+          return (
+            <button
+              key={item.id}
+              className={item.id === tab ? "tab active" : "tab"}
+              aria-current={item.id === tab ? "page" : undefined}
+              onClick={() => setTab(item.id)}
+            >
+              {label}
+            </button>
+          );
+        })}
       </nav>
     </div>
   );
 }
 
 export default function App() {
-  return (
-    <SessionProvider>
-      <Shell />
-    </SessionProvider>
-  );
+  return <SessionProvider><Shell /></SessionProvider>;
 }
