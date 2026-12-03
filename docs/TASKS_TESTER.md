@@ -4,7 +4,7 @@
 
 - Последний проверенный `main`: `6ea6bad9e79704b97fc526e8ed23fdbfd8dc6b4d`.
 - CI run #117 на main: tests, security и clean-install — success.
-- CI run #119 на PR #29/head `be11750`: tests, security и clean-install — success; 236 passed, 8 skipped, 1 warning; Ruff, Alembic round-trip до 0005 и frontend build прошли.
+- Последний CI run #123 на PR #29/head `d90655c`: tests, security и clean-install — success; 236 passed, 8 skipped, 1 warning; Ruff, Alembic round-trip до 0005 и frontend build прошли.
 - В job tests: Ruff прошёл; Alembic upgrade до 0005, downgrade и повторный upgrade до 0005 прошли; pytest: 235 passed, 8 skipped, 1 warning; frontend build успешен.
 - Каталог навыков: 48 записей, по 12 на каждое из 4 направлений; проверка количества — обычный тест, не xfail.
 - В main уже есть Telegram auth, роли, профиль, Project API, экран профиля, создание и просмотр проектов основателя.
