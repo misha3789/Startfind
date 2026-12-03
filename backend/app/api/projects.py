@@ -72,7 +72,7 @@ class ProjectPatch(BaseModel):
 
 
 class RoleSkillOut(RoleSkillData):
-    pass
+    name: str
 
 
 class ProjectRoleOut(BaseModel):
@@ -241,8 +241,11 @@ def _project_out(session: Session, project: Project, now: datetime) -> ProjectOu
     role_outputs = []
     for role in roles:
         skills = list(
-            session.scalars(
-                select(RoleSkill).where(RoleSkill.project_role_id == role.id).order_by(RoleSkill.skill_id)
+            session.execute(
+                select(RoleSkill, Skill.name)
+                .join(Skill, RoleSkill.skill_id == Skill.id)
+                .where(RoleSkill.project_role_id == role.id)
+                .order_by(RoleSkill.skill_id)
             )
         )
         role_outputs.append(
@@ -253,7 +256,10 @@ def _project_out(session: Session, project: Project, now: datetime) -> ProjectOu
                 hours_per_week=role.hours_per_week,
                 places=role.places,
                 status=role.status,
-                skills=[RoleSkillOut(skill_id=item.skill_id, required_level=item.required_level) for item in skills],
+                skills=[
+                    RoleSkillOut(skill_id=item.skill_id, required_level=item.required_level, name=name)
+                    for item, name in skills
+                ],
             )
         )
     return ProjectOut(
