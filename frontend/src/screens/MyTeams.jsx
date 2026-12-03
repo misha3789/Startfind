@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import Icon from "../components/Icon.jsx";
-import ProjectChat from "./ProjectChat.jsx";
+import ProjectChat from "../components/ProjectChat.jsx";
 
 export default function MyTeams() {
   const [teams, setTeams] = useState([]);

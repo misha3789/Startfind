@@ -4,7 +4,7 @@ import ErrorMessage from "../components/ErrorMessage.jsx";
 import Icon from "../components/Icon.jsx";
 import ApplicationForm from "./ApplicationForm.jsx";
 import ProjectApplications from "./ProjectApplications.jsx";
-import ProjectChat from "./ProjectChat.jsx";
+import ProjectChat from "../components/ProjectChat.jsx";
 
 const projectStatus = { draft: "Черновик", active: "Активен", completed: "Завершён", archived: "В архиве" };
 const recruitmentStatus = { draft: "Не опубликован", open: "Идёт набор", closed: "Набор приостановлен" };
