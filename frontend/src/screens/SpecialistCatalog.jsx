@@ -17,8 +17,6 @@ export default function SpecialistCatalog() {
   const [error, setError] = useState(null);
   const [favoriteIds, setFavoriteIds] = useState(new Set());
   const [favoriteBusy, setFavoriteBusy] = useState(new Set());
-  const [favoriteIds, setFavoriteIds] = useState(new Set());
-  const [favoriteBusy, setFavoriteBusy] = useState(new Set());
 
   useEffect(() => {
     api.getMyFavorites().then((rows) => setFavoriteIds(new Set(rows.filter((row) => row.target_type === "specialist").map((row) => row.target_id)))).catch(() => {});
