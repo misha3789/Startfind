@@ -12,18 +12,21 @@ import MyApplications from "./screens/MyApplications.jsx";
 import FounderInbox from "./screens/FounderInbox.jsx";
 import SpecialistCatalog from "./screens/SpecialistCatalog.jsx";
 import MyTeams from "./screens/MyTeams.jsx";
+import Recommendations from "./screens/Recommendations.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
 
 const FOUNDER_TABS = [
   { id: "home", label: "Обзор", icon: "home" },
   { id: "projects", label: "Проекты", icon: "building" },
   { id: "specialists", label: "Специалисты", icon: "users" },
+  { id: "matches", label: "Подбор", icon: "sparkles" },
   { id: "inbox", label: "Заявки", icon: "inbox" },
   { id: "profile", label: "Профиль", icon: "user" },
 ];
 const SPECIALIST_TABS = [
   { id: "home", label: "Обзор", icon: "home" },
   { id: "catalog", label: "Стартапы", icon: "rocket" },
+  { id: "matches", label: "Подбор", icon: "sparkles" },
   { id: "applications", label: "Отклики", icon: "inbox" },
   { id: "teams", label: "Команды", icon: "users" },
   { id: "profile", label: "Профиль", icon: "user" },
@@ -81,6 +84,7 @@ function Shell() {
         {tab === "home" && <Home user={user} activeRole={activeRole} onNavigate={setTab} />}
         {tab === "projects" && activeRole === "founder" && <MyProjects user={user} />}
         {tab === "specialists" && activeRole === "founder" && <SpecialistCatalog />}
+        {tab === "matches" && <Recommendations user={user} activeRole={activeRole} />}
         {tab === "inbox" && activeRole === "founder" && <FounderInbox />}
         {tab === "catalog" && activeRole === "specialist" && <ProjectCatalog user={user} activeRole={activeRole} />}
         {tab === "applications" && activeRole === "specialist" && <MyApplications />}
