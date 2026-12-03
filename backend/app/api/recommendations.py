@@ -1,6 +1,5 @@
 """Role-aware recommendations for specialists and startup founders."""
 from collections import Counter
-from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -20,7 +19,7 @@ from ..models import (
     User,
     UserRole,
 )
-from .projects import _as_utc, _is_visible, utc_now
+from .projects import _is_visible, utc_now
 
 router = APIRouter(prefix="/me/recommendations", tags=["recommendations"])
 
@@ -134,7 +133,7 @@ def recommend_projects(
     if profile is None:
         return []
     candidate_skills = _skills_by_profile(session, [profile.id]).get(profile.id, {})
-    if not candidate_skills:
+    if not candidate_skills or profile.hours_per_week <= 0:
         return []
 
     rows = session.execute(
@@ -143,6 +142,7 @@ def recommend_projects(
         .where(
             Project.status == "active",
             Project.recruitment_status == "open",
+            Project.owner_id != user.id,
             ProjectRole.status == "open",
         )
         .order_by(Project.last_activity_confirmation.desc(), Project.id.desc())
@@ -237,7 +237,7 @@ def recommend_specialists(
     best_by_profile: dict[int, SpecialistRecommendation] = {}
     for profile, candidate in profile_rows:
         candidate_skills = skills_by_profile.get(profile.id, {})
-        if not candidate_skills:
+        if not candidate_skills or profile.hours_per_week <= 0:
             continue
         for role in roles:
             needed = required.get(role.id, [])
