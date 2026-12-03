@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..access import get_session, require_role
 from ..errors import NotFoundError
-from ..models import Skill, SpecialistProfile, SpecialistSkill, User
+from ..models import PortfolioItem, Skill, SpecialistProfile, SpecialistSkill, User
 
 router = APIRouter(prefix="/catalog/specialists", tags=["specialists"])
 
@@ -27,6 +27,7 @@ class SpecialistPublicOut(BaseModel):
     hours_per_week: int
     portfolio: str | None
     skills: list[SkillPublicOut]
+    portfolio_items: list[dict]
 
 
 def _specialist_out(session: Session, profile: SpecialistProfile, user: User) -> SpecialistPublicOut:
@@ -42,6 +43,14 @@ def _specialist_out(session: Session, profile: SpecialistProfile, user: User) ->
         direction=profile.direction,
         hours_per_week=profile.hours_per_week,
         portfolio=profile.portfolio,
+        portfolio_items=[
+            {"id": item.id, "title": item.title, "description": item.description, "url": item.url, "category": item.category}
+            for item in session.scalars(
+                select(PortfolioItem)
+                .where(PortfolioItem.specialist_profile_id == profile.id)
+                .order_by(PortfolioItem.created_at.desc(), PortfolioItem.id.desc())
+            )
+        ],
         skills=[
             SkillPublicOut(
                 id=relation.skill_id,
