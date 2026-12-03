@@ -966,3 +966,63 @@ small { line-height: 1.4; }
 @media (max-width: 560px) {
   .notification-popover { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px) + 52px); right: 12px; width: min(370px, calc(100vw - 24px)); }
 }
+
+
+/* Compatibility-based discovery */
+.match-explainer {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: -5px 0 17px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.match-explainer > svg { flex: 0 0 auto; color: var(--accent); margin-top: 1px; }
+.recommendation-list { display: grid; gap: 11px; }
+.recommendation-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 5px 17px rgba(20,35,65,.035);
+}
+.recommendation-card-main { padding: 15px; }
+.recommendation-card-heading { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.recommendation-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 39px;
+  width: 39px;
+  height: 39px;
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--soft);
+}
+.recommendation-title { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.recommendation-title strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.recommendation-title span { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.match-meter-wrap { display: flex; align-items: center; gap: 7px; flex: 0 0 92px; }
+.match-meter-wrap strong { min-width: 31px; color: var(--accent); font-size: 12px; text-align: right; }
+.match-meter { height: 6px; flex: 1; overflow: hidden; border-radius: 10px; background: var(--soft); }
+.match-meter span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.recommendation-role { display: flex; justify-content: space-between; gap: 10px; margin: 13px 0 9px; padding: 9px 10px; border-radius: 10px; background: var(--bg); }
+.recommendation-role span { min-width: 0; font-size: 11px; font-weight: 750; }
+.recommendation-role small { flex: 0 0 auto; color: var(--muted); font-size: 9px; }
+.recommendation-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+.match-skill, .missing-skill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 7px; font-size: 9px; font-weight: 700; }
+.match-skill { color: var(--success, #23845b); background: rgba(35,132,91,.09); }
+.missing-skill { color: var(--muted); background: var(--bg); }
+.recommendation-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
+.recommendation-card-footer > span { font-size: 9px; }
+.recommendation-card-footer .secondary-button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; }
+@media (max-width: 480px) {
+  .recommendation-card-heading { flex-wrap: wrap; }
+  .match-meter-wrap { margin-left: 50px; flex-basis: 120px; }
+  .recommendation-role { flex-direction: column; gap: 3px; }
+  .recommendation-card-footer { align-items: flex-start; flex-direction: column; }
+}
