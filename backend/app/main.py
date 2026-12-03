@@ -11,6 +11,7 @@ from .api.dashboard import router as dashboard_router
 from .api.favorites import router as favorites_router
 from .api.not_found import install_not_found_handler
 from .api.notifications import router as notifications_router
+from .api.recommendations import router as recommendations_router
 from .api.portfolio import router as portfolio_router
 from .api.profile import router as profile_router
 from .api.project_catalog import router as project_catalog_router
@@ -56,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chat_router)
     app.include_router(notifications_router)
     app.include_router(favorites_router)
+    app.include_router(recommendations_router)
 
     @app.get("/health")
     def health() -> dict:
