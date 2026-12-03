@@ -11,6 +11,14 @@ TABLES = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))["tables"]
 UNIQUES = {name: table["unique"] for name, table in TABLES.items() if table["unique"]}
 FOREIGN_KEYS = {name: table["foreign_keys"] for name, table in TABLES.items() if table["foreign_keys"]}
 EXTRA_TABLES = {
+    "favorites": {
+        "columns": {"id", "user_id", "target_type", "project_id", "specialist_profile_id", "created_at"},
+        "foreign_keys": {
+            "user_id": "users",
+            "project_id": "projects",
+            "specialist_profile_id": "specialist_profiles",
+        },
+    },
     "project_messages": {
         "columns": {"id", "project_id", "sender_id", "body", "created_at"},
         "foreign_keys": {"project_id": "projects", "sender_id": "users"},
