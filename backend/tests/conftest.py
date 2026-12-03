@@ -133,7 +133,7 @@ def specialist_with_profile(client, login, session):
 
     body = {
         "direction": "Разработка",
-        "skills": [{"skill_id": skill.id, "level": "confident"}],
+        "skills": [{"skill_id": skill.id, "level": "confident", "name": skill.name}],
         "hours_per_week": 0,
         "portfolio": "https://example.com/portfolio",
     }
