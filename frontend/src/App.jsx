@@ -83,7 +83,7 @@ function Shell() {
         {tab === "catalog" && activeRole === "specialist" && <ProjectCatalog user={user} activeRole={activeRole} />}
         {tab === "applications" && activeRole === "specialist" && <MyApplications />}
         {tab === "teams" && activeRole === "specialist" && <MyTeams />}
-        {tab === "profile" && <Profile key={user.id} userId={user.id} activeRole={activeRole} />}
+        {tab === "profile" && <Profile key={user.id} userId={user.id} user={user} activeRole={activeRole} onNavigate={setTab} />}
       </main>
 
       <nav className="tabbar" aria-label="Основная навигация">

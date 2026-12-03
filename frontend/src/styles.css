@@ -728,3 +728,88 @@ small { line-height: 1.4; }
   .application-existing > .status-chip { margin-left: 39px; }
   .roster-actions { flex-direction: column; align-items: flex-end; }
 }
+
+
+/* Projects library and account workspaces */
+.project-overview-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; margin: 15px 0; }
+.project-overview-stats > div { display: grid; grid-template-columns: 31px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.project-overview-stats strong { font-size: 21px; line-height: 1.1; }
+.project-overview-stats small { grid-column: 2; color: var(--muted); font-size: 9px; }
+.overview-stat-icon { display: grid; place-items: center; grid-row: 1 / 3; width: 31px; height: 31px; border-radius: 10px; color: var(--accent); background: var(--soft); }
+.overview-stat-green { color: #16804a; background: rgba(22,128,74,.09); }
+.overview-stat-orange { color: #b8791d; background: rgba(184,121,29,.1); }
+.overview-stat-violet { color: #7757bb; background: rgba(119,87,187,.1); }
+.project-list-toolbar { margin: 16px 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.project-filter-pills { margin-top: 9px; }
+.my-project-grid { align-items: stretch; }
+.owned-project-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 5px 17px rgba(20,35,65,.035); }
+.owned-project-open { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; padding: 15px; border: 0; color: var(--text); background: transparent; text-align: left; }
+.owned-project-open:hover { background: var(--soft); }
+.owned-project-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.owned-project-mark { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 13px; color: var(--accent); background: var(--soft); font-size: 17px; font-weight: 850; }
+.owned-project-open h3 { margin: 2px 0 0; font-size: 16px; }
+.owned-project-topic { margin: -4px 0 0; font-size: 10px; }
+.owned-project-description { display: -webkit-box; overflow: hidden; min-height: 47px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.owned-project-metrics { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+.owned-project-metrics span { display: inline-flex; align-items: center; gap: 4px; }
+.owned-project-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
+.owned-project-footer > span { font-size: 9px; }
+.owned-project-footer strong { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 10px; white-space: nowrap; }
+.confirm-project-action { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; margin: 0 12px 12px; border: 1px solid rgba(184,121,29,.2); border-radius: 9px; color: #a56b13; background: rgba(184,121,29,.07); font-size: 10px; font-weight: 750; }
+
+/* Account / profile */
+.account-profile-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 19px; background: var(--surface); box-shadow: var(--shadow); }
+.account-profile-cover { height: 92px; background: linear-gradient(112deg, #19336f 0%, #4966d0 54%, #7d74dc 100%); }
+.account-profile-main { display: flex; align-items: center; gap: 13px; padding: 0 20px; margin-top: -28px; }
+.account-profile-main .large-avatar { width: 61px; height: 61px; border: 4px solid var(--surface); }
+.account-profile-main h2 { margin: 3px 0; font-size: 20px; }
+.account-profile-main p { margin: 0; font-size: 11px; }
+.account-profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 20px 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.account-profile-stats > div { display: flex; flex-direction: column; gap: 3px; }
+.account-profile-stats > div + div { padding-left: 14px; border-left: 1px solid var(--line); }
+.account-profile-stats strong { font-size: 21px; }
+.account-profile-stats span { color: var(--muted); font-size: 10px; }
+.account-quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin: 13px 0; }
+.account-action-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-height: 123px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; color: var(--text); background: var(--surface); text-align: left; }
+.account-action-card > span { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 4px; border-radius: 11px; color: var(--accent); background: var(--soft); }
+.account-action-card strong { font-size: 11px; }
+.account-action-card small { max-width: 180px; color: var(--muted); font-size: 9px; }
+.account-action-card > svg { position: absolute; right: 12px; top: 14px; color: var(--muted); }
+.specialist-profile-summary { padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.specialist-summary-top { display: flex; align-items: center; gap: 12px; }
+.specialist-summary-top > div { flex: 1; min-width: 0; }
+.specialist-summary-top h2 { margin: 4px 0; font-size: 20px; }
+.specialist-summary-top p { margin: 0; font-size: 11px; }
+.profile-completion-badge { flex: 0 0 auto; padding: 6px 9px; border: 1px solid rgba(184,121,29,.2); border-radius: 999px; color: #a56b13; background: rgba(184,121,29,.07); font-size: 10px; font-weight: 800; }
+.profile-completion-badge.complete { border-color: rgba(22,128,74,.2); color: #16804a; background: rgba(22,128,74,.07); }
+.profile-completion-track { height: 6px; overflow: hidden; margin: 15px 0 12px; border-radius: 99px; background: var(--line); }
+.profile-completion-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4a68dd, #6e80e3); transition: width .2s ease; }
+.profile-summary-metrics { display: flex; gap: 22px; }
+.profile-summary-metrics > div { display: flex; flex-direction: column; gap: 1px; }
+.profile-summary-metrics strong { font-size: 17px; }
+.profile-summary-metrics span { color: var(--muted); font-size: 9px; }
+.profile-editor-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 22px 0 10px; }
+.profile-editor-heading h3 { margin: 3px 0 0; }
+.profile-form-card { padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 5px 17px rgba(20,35,65,.025); }
+.profile-form-section + .profile-form-section { margin-top: 2px; padding-top: 16px; border-top: 1px solid var(--line); }
+.profile-form-section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.profile-step-number { display: grid; place-items: center; flex: 0 0 31px; width: 31px; height: 31px; border-radius: 10px; color: var(--accent); background: var(--soft); font-size: 10px; font-weight: 850; }
+.profile-form-section-title > div { display: flex; flex-direction: column; gap: 2px; }
+.profile-form-section-title strong { font-size: 11px; }
+.profile-form-section-title small { color: var(--muted); font-size: 9px; }
+.profile-save-button { width: 100%; margin-top: 3px; }
+@media (max-width: 560px) {
+  .project-overview-stats { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
+  .project-overview-stats > div { padding: 10px; }
+  .project-filter-pills { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 3px; }
+  .project-filter-pills .filter-pill { flex: 0 0 auto; }
+  .owned-project-open { padding: 13px; }
+  .account-quick-actions { grid-template-columns: 1fr; }
+  .account-action-card { min-height: 80px; padding-left: 58px; justify-content: center; }
+  .account-action-card > span { position: absolute; left: 13px; top: 20px; }
+  .account-action-card > svg { top: 30px; }
+  .specialist-summary-top { flex-wrap: wrap; }
+  .profile-completion-badge { margin-left: 73px; margin-top: -8px; }
+  .profile-summary-metrics { justify-content: space-between; gap: 10px; }
+  .profile-form-card { padding: 12px; }
+}
