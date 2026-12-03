@@ -1055,3 +1055,70 @@ small { line-height: 1.4; }
 }
 .specialist-card > .favorite-button { position: absolute; top: 10px; right: 10px; }
 .specialist-card-open { padding-right: 45px; }
+
+
+/* Multiple work samples in specialist profiles */
+.portfolio-items-list { display: grid; gap: 8px; margin: 0 0 12px; }
+.portfolio-editor-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.portfolio-editor-item > div { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.portfolio-editor-item strong { font-size: 11px; }
+.portfolio-editor-item small, .portfolio-editor-item a { overflow-wrap: anywhere; color: var(--muted); font-size: 9px; }
+.portfolio-add-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.public-portfolio-items { display: grid; gap: 8px; margin-top: 20px; }
+.public-portfolio-items h3 { margin: 0 0 3px; }
+.public-portfolio-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--text);
+  background: var(--bg);
+  text-decoration: none;
+}
+.public-portfolio-item > span { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.public-portfolio-item strong { font-size: 11px; }
+.public-portfolio-item small { color: var(--muted); font-size: 9px; line-height: 1.45; }
+.public-portfolio-item > svg { flex: 0 0 auto; color: var(--accent); }
+@media (max-width: 520px) { .portfolio-add-grid { grid-template-columns: 1fr; } }
+
+
+/* Shared project task board */
+.task-board-content { padding: 14px; border-top: 1px solid var(--line); }
+.task-create-form { display: grid; gap: 9px; margin-bottom: 15px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.task-create-form .field { gap: 5px; }
+.task-create-form .field > span { font-size: 9px; }
+.task-create-form input, .task-create-form select { min-height: 36px; font-size: 11px; }
+.task-create-meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) auto; align-items: end; gap: 9px; }
+.task-create-meta .primary-button { min-height: 36px; padding: 8px 11px; font-size: 10px; }
+.task-board-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; align-items: start; }
+.task-board-column { display: grid; min-width: 0; gap: 8px; padding: 9px; border-radius: 12px; background: var(--bg); }
+.task-column-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 2px 5px; }
+.task-column-heading strong { font-size: 10px; }
+.task-column-heading span { color: var(--muted); font-size: 10px; }
+.task-board-card { display: grid; gap: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.task-board-card > strong { font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.task-board-card > p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
+.task-board-card-meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 8px; }
+.task-board-card-meta span { display: inline-flex; align-items: center; gap: 3px; }
+.task-board-card-actions { display: flex; align-items: center; gap: 5px; }
+.task-board-card-actions select { min-width: 0; flex: 1; padding: 6px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: var(--bg); font-size: 8px; }
+.task-delete-button { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); background: var(--surface); }
+.task-board-empty { display: flex; align-items: center; gap: 9px; padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 10px; }
+.task-board-empty svg { color: var(--accent); flex: 0 0 auto; }
+@media (max-width: 620px) {
+  .task-board-columns { grid-template-columns: 1fr; }
+  .task-create-meta { grid-template-columns: 1fr 1fr; }
+  .task-create-meta .primary-button { grid-column: 1 / -1; }
+}

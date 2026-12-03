@@ -5,6 +5,7 @@ import Icon from "../components/Icon.jsx";
 import ApplicationForm from "./ApplicationForm.jsx";
 import ProjectApplications from "./ProjectApplications.jsx";
 import ProjectChat from "../components/ProjectChat.jsx";
+import ProjectTaskBoard from "../components/ProjectTaskBoard.jsx";
 
 const projectStatus = { draft: "Черновик", active: "Активен", completed: "Завершён", archived: "В архиве" };
 const recruitmentStatus = { draft: "Не опубликован", open: "Идёт набор", closed: "Набор приостановлен" };
@@ -211,6 +212,7 @@ export default function ProjectDetails({
         </section>
       )}
       <ErrorMessage error={error} />
+      {canManage && <ProjectTaskBoard projectId={project.id} canManage />}
       {canManage && <ProjectChat projectId={project.id} projectTitle={project.title} />}
       {canManage && <ProjectApplications projectId={project.id} />}
       {!isOwner && activeRole !== "specialist" && <p className="muted helper">Переключитесь на роль «Специалист», чтобы отправить отклик на открытую роль.</p>}

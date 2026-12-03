@@ -58,14 +58,14 @@ jobs:
           from alembic.script import ScriptDirectory
 
           heads = ScriptDirectory.from_config(Config("alembic.ini")).get_heads()
-          if heads != ["0008"]:
-              raise SystemExit(f"Expected a single Alembic head ['0008'], got {heads!r}")
+          if heads != ["0010"]:
+              raise SystemExit(f"Expected a single Alembic head ['0010'], got {heads!r}")
           PY
           alembic upgrade head
-          alembic current | grep -q '0008'
+          alembic current | grep -q '0010'
           alembic downgrade base
           alembic upgrade head
-          alembic current | grep -q '0008'
+          alembic current | grep -q '0010'
           dropdb -h localhost -U startfind startfind_migrations
 
       - name: Backend tests (PostgreSQL)
