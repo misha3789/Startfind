@@ -19,6 +19,10 @@ EXTRA_TABLES = {
             "specialist_profile_id": "specialist_profiles",
         },
     },
+    "portfolio_items": {
+        "columns": {"id", "specialist_profile_id", "title", "description", "url", "category", "created_at"},
+        "foreign_keys": {"specialist_profile_id": "specialist_profiles"},
+    },
     "project_messages": {
         "columns": {"id", "project_id", "sender_id", "body", "created_at"},
         "foreign_keys": {"project_id": "projects", "sender_id": "users"},
