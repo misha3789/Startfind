@@ -14,8 +14,18 @@ Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL; React, Vite, Telegram Web
 Python 3.12.3 и 3.12.16. Версии backend-зависимостей зафиксированы в
 `backend/requirements.txt`.
 
-## Быстрый старт
-Скопировать .env.example в .env, заполнить, затем docker compose up и pytest в папке backend.
+## Быстрый старт и Telegram Mini App
+
+1. Скопируйте `.env.example` в `.env` и заполните `BOT_TOKEN` настоящим токеном из BotFather. Compose больше не запускает backend с тестовой заглушкой.
+2. Запустите PostgreSQL и backend: `docker compose up --build -d`.
+3. Загрузите справочник: `docker compose exec backend python -m scripts.seed_skills`.
+4. Проверьте backend: `curl http://localhost:8000/health`.
+5. Запустите frontend: `cd frontend && npm ci && npm run dev` (Vite: `http://localhost:5173`).
+6. Для Telegram создайте HTTPS-туннель на порт `5173`, укажите его адрес в BotFather как URL Mini App и откройте приложение из бота. Vite проксирует API на локальный backend, поэтому отдельный публичный адрес backend не нужен.
+
+`BOT_TOKEN` не отправляйте в чаты и не добавляйте в Git. Порты PostgreSQL и backend в Compose привязаны к `127.0.0.1`; для внешнего стенда настройте отдельный HTTPS reverse proxy и секреты сервера.
+
+Тесты backend: `cd backend && pip install -r requirements.txt && pytest`.
 
 ## Структура
 backend/ — серверная часть и тесты; frontend/ — Mini App; docs/ — документация и отчёты.
