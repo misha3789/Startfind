@@ -231,3 +231,6 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+.env.txt
+frontend/.env.local

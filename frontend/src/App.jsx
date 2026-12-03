@@ -4,9 +4,11 @@ import RoleSwitcher from "./components/RoleSwitcher.jsx";
 import Home from "./screens/Home.jsx";
 import RoleSelect from "./screens/RoleSelect.jsx";
 import Stub from "./screens/Stub.jsx";
+import Profile from "./screens/Profile.jsx";
+import MyProjects from "./screens/MyProjects.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
 
-// Навигация-заглушка: профиль наполняется по плану (день 14).
+// Навигация MVP.
 const TABS = [
   { id: "home", label: "Главная" },
   { id: "profile", label: "Профиль" },
@@ -51,12 +53,12 @@ function Shell() {
         <RoleSwitcher onAddRole={() => setAddingRole(true)} />
       </header>
       <main className="content">
-        {tab === "home" ? <Home user={user} activeRole={activeRole} /> : <Stub title={TABS.find((t) => t.id === tab).label} />}
+        {tab === "home" ? <Home user={user} activeRole={activeRole} /> : tab === "profile" ? <Profile activeRole={activeRole} /> : tab === "teams" && activeRole === "founder" ? <MyProjects user={user} /> : <Stub title={TABS.find((t) => t.id === tab).label} />}
       </main>
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.id} className={t.id === tab ? "tab active" : "tab"} onClick={() => setTab(t.id)}>
-            {t.label}
+            {t.id === "teams" && activeRole === "founder" ? "Мои проекты" : t.label}
           </button>
         ))}
       </nav>
