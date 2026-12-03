@@ -30,8 +30,23 @@ class FavoriteOut(BaseModel):
     created_at: datetime
 
 
-def _out(favorite: Favorite, project: Project | None = None,
-         profile: SpecialistProfile | None = None, candidate: User | None = None) -> FavoriteOut:
+def _find_existing(session: Session, user_id: int, target_type: str, target_id: int) -> Favorite | None:
+    target_column = Favorite.project_id if target_type == "project" else Favorite.specialist_profile_id
+    return session.scalar(
+        select(Favorite).where(
+            Favorite.user_id == user_id,
+            Favorite.target_type == target_type,
+            target_column == target_id,
+        )
+    )
+
+
+def _out(
+    favorite: Favorite,
+    project: Project | None = None,
+    profile: SpecialistProfile | None = None,
+    candidate: User | None = None,
+) -> FavoriteOut:
     if favorite.target_type == "project" and project is not None:
         return FavoriteOut(
             id=favorite.id,
@@ -41,7 +56,7 @@ def _out(favorite: Favorite, project: Project | None = None,
             subtitle=" · ".join(part for part in (project.topic, project.stage) if part) or "Стартап",
             created_at=favorite.created_at,
         )
-    if profile is not None and candidate is not None:
+    if favorite.target_type == "specialist" and profile is not None and candidate is not None:
         return FavoriteOut(
             id=favorite.id,
             target_type="specialist",
@@ -86,7 +101,6 @@ def add_favorite(
     project = None
     profile = None
     candidate = None
-    values = {"user_id": user.id, "target_type": body.target_type}
 
     if body.target_type == "project":
         if "specialist" not in roles:
@@ -94,7 +108,11 @@ def add_favorite(
         project = session.get(Project, body.target_id)
         if project is None or not _is_visible(project, now):
             raise NotFoundError()
-        values["project_id"] = project.id
+        values = {
+            "user_id": user.id,
+            "target_type": "project",
+            "project_id": project.id,
+        }
     else:
         if "founder" not in roles:
             raise AccessError("ACCESS_ROLE_REQUIRED")
@@ -104,16 +122,13 @@ def add_favorite(
         candidate = session.get(User, profile.user_id)
         if candidate is None:
             raise NotFoundError()
-        values["specialist_profile_id"] = profile.id
+        values = {
+            "user_id": user.id,
+            "target_type": "specialist",
+            "specialist_profile_id": profile.id,
+        }
 
-    existing = session.scalar(
-        select(Favorite).where(
-            Favorite.user_id == user.id,
-            Favorite.target_type == body.target_type,
-            Favorite.project_id == values.get("project_id") if body.target_type == "project" else
-            Favorite.specialist_profile_id == values.get("specialist_profile_id"),
-        )
-    )
+    existing = _find_existing(session, user.id, body.target_type, body.target_id)
     if existing is not None:
         return _out(existing, project, profile, candidate)
 
@@ -124,14 +139,7 @@ def add_favorite(
         session.refresh(favorite)
     except IntegrityError:
         session.rollback()
-        existing = session.scalar(
-            select(Favorite).where(
-                Favorite.user_id == user.id,
-                Favorite.target_type == body.target_type,
-                Favorite.project_id == values.get("project_id") if body.target_type == "project" else
-                Favorite.specialist_profile_id == values.get("specialist_profile_id"),
-            )
-        )
+        existing = _find_existing(session, user.id, body.target_type, body.target_id)
         if existing is None:
             raise SystemAppError("SYS_TRANSACTION_FAILED") from None
         favorite = existing
@@ -148,14 +156,7 @@ def remove_favorite(
     user: User = Depends(current_user),
     session: Session = Depends(get_session),
 ):
-    column = Favorite.project_id if target_type == "project" else Favorite.specialist_profile_id
-    favorite = session.scalar(
-        select(Favorite).where(
-            Favorite.user_id == user.id,
-            Favorite.target_type == target_type,
-            column == target_id,
-        )
-    )
+    favorite = _find_existing(session, user.id, target_type, target_id)
     if favorite is None:
         raise NotFoundError()
     try:
