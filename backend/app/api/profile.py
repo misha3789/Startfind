@@ -31,13 +31,6 @@ class ProfileData(BaseModel):
     hours_per_week: int = Field(ge=0, le=40)
     portfolio: str | None = Field(default=None, max_length=2048)
 
-
-class ProfileDataOut(BaseModel):
-    direction: str
-    skills: list[ProfileSkillOut]
-    hours_per_week: int
-    portfolio: str | None
-
     @field_validator("portfolio", mode="before")
     @classmethod
     def normalize_portfolio(cls, value: str | None) -> str | None:
@@ -75,6 +68,14 @@ class ProfileDataOut(BaseModel):
         if not value:
             raise ValueError("direction must contain non-whitespace characters")
         return value
+
+
+class ProfileDataOut(BaseModel):
+    direction: str
+    skills: list[ProfileSkillOut]
+    hours_per_week: int
+    portfolio: str | None
+
 
 
 def _profile(session: Session, user_id: int) -> SpecialistProfile | None:
