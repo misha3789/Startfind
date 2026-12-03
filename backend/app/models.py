@@ -1,5 +1,5 @@
 """SQLAlchemy models for the canonical Startfind MVP data contract."""
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
@@ -331,7 +331,7 @@ class ProjectTask(Base):
     title: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str | None] = mapped_column(String(1500))
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="todo", server_default="todo")
-    due_date: Mapped[datetime.date | None] = mapped_column(Date)
+    due_date: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
