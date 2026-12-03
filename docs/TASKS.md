@@ -2,9 +2,9 @@
 
 ## Актуализация на 03.12.2026
 
-**Проверенный main:** `6ea6bad9e79704b97fc526e8ed23fdbfd8dc6b4d`. **Рабочий PR:** [#29 — Fix prototype readiness and Telegram Mini App setup](https://github.com/misha3789/Startfind/pull/29), ветка `fix/prototype-readiness-2026-12-03`, head `be117503c9bc79767d5b355d9be4bddc5c666e64`.
+**Проверенный main:** `6ea6bad9e79704b97fc526e8ed23fdbfd8dc6b4d`. **Рабочий PR:** [#29 — Fix prototype readiness and Telegram Mini App setup](https://github.com/misha3789/Startfind/pull/29), ветка `fix/prototype-readiness-2026-12-03`, head `d90655c3838d5f504c5c0b535024aed85d342452`.
 
-**CI run #119:** success — 236 passed, 8 skipped, 1 warning; Ruff, миграции Alembic 0001–0005 (upgrade/downgrade/upgrade), frontend build, Bandit, pip-audit и clean-install прошли.
+**CI run #123:** success — 236 passed, 8 skipped, 1 warning; Ruff, миграции Alembic 0001–0005 (upgrade/downgrade/upgrade), frontend build, Bandit, pip-audit и clean-install прошли.
 
 | Результат | Состояние |
 |---|---|
