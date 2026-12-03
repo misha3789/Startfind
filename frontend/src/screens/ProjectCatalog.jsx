@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import Icon from "../components/Icon.jsx";
-import ProjectDetails from "./ProjectDetails.jsx";\nimport FavoriteButton from "../components/FavoriteButton.jsx";
+import ProjectDetails from "./ProjectDetails.jsx";
+import FavoriteButton from "../components/FavoriteButton.jsx";
 
 export default function ProjectCatalog({ user, activeRole }) {
   const [projects, setProjects] = useState([]);
@@ -14,7 +15,29 @@ export default function ProjectCatalog({ user, activeRole }) {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);\n  const [favoriteIds, setFavoriteIds] = useState(new Set());\n  const [favoriteBusy, setFavoriteBusy] = useState(new Set());
+  const [error, setError] = useState(null);
+  const [favoriteIds, setFavoriteIds] = useState(new Set());
+  const [favoriteBusy, setFavoriteBusy] = useState(new Set());
+  const [favoriteIds, setFavoriteIds] = useState(new Set());
+  const [favoriteBusy, setFavoriteBusy] = useState(new Set());
+
+  useEffect(() => {
+    api.getMyFavorites().then((rows) => setFavoriteIds(new Set(rows.filter((row) => row.target_type === "project").map((row) => row.target_id)))).catch(() => {});
+  }, []);
+
+  async function toggleFavorite(projectId) {
+    setFavoriteBusy((current) => new Set(current).add(projectId));
+    try {
+      if (favoriteIds.has(projectId)) {
+        await api.removeFavorite("project", projectId);
+        setFavoriteIds((current) => { const next = new Set(current); next.delete(projectId); return next; });
+      } else {
+        await api.addFavorite("project", projectId);
+        setFavoriteIds((current) => new Set(current).add(projectId));
+      }
+    } catch (e) { setError(e.body ?? { code: "SYS_INTERNAL" }); }
+    finally { setFavoriteBusy((current) => { const next = new Set(current); next.delete(projectId); return next; }); }
+  }
 
   useEffect(() => {
     let alive = true;
@@ -100,6 +123,7 @@ export default function ProjectCatalog({ user, activeRole }) {
                     <div className="catalog-role-list">{openRoles.slice(0, 3).map((role) => <span className="role-tag" key={role.id}>{role.title}</span>)}{openRoles.length > 3 && <span className="role-tag">+{openRoles.length - 3}</span>}</div>
                     <span className="catalog-open-link">Изучить проект <Icon name="arrow" size={15} /></span>
                   </button>
+                  <FavoriteButton isFavorite={favoriteIds.has(project.id)} busy={favoriteBusy.has(project.id)} onClick={() => toggleFavorite(project.id)} />
                 </article>
               );
             })}
