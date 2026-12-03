@@ -93,6 +93,10 @@ def test_founder_dashboard_shows_real_project_and_application_counters(client, l
     assert data["stats"]["open_roles"] == 1
     assert data["recent_projects"][0]["id"] == project["id"]
     assert data["recent_applications"][0]["candidate_name"] == "Алексей Разработчик"
+    inbox = client.get("/me/applications/inbox", headers=owner)
+    assert inbox.status_code == 200
+    assert len(inbox.json()) == 1
+    assert inbox.json()[0]["project_title"] == project["title"]
 
     specialist_dashboard = client.get("/me/dashboard?role=specialist", headers=specialist)
     assert specialist_dashboard.status_code == 200

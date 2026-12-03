@@ -1,5 +1,5 @@
 """Public catalogue of published, currently recruiting projects."""
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_, select
@@ -25,6 +25,7 @@ def list_projects(
     skill_id: Annotated[int | None, Query(ge=1)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    sort: Literal["recent", "title"] = "recent",
     user=Depends(current_user),
     session: Session = Depends(get_session),
     now=Depends(utc_now),
@@ -57,9 +58,12 @@ def list_projects(
         )
         statement = statement.where(matching_role)
 
-    candidates = session.scalars(
-        statement.order_by(Project.last_activity_confirmation.desc(), Project.id.desc())
-    ).all()
+    ordering = (
+        (Project.title.asc(), Project.id.desc())
+        if sort == "title"
+        else (Project.last_activity_confirmation.desc(), Project.id.desc())
+    )
+    candidates = session.scalars(statement.order_by(*ordering)).all()
     visible = [project for project in candidates if _is_visible(project, now)]
     start = (page - 1) * limit
     return [_project_out(session, project, now) for project in visible[start : start + limit]]

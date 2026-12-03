@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -319,3 +319,32 @@ def decide_application(
         raise SystemAppError("SYS_TRANSACTION_FAILED") from None
 
     return _application_out(session, application, role, project, profile, candidate)
+
+@router.get("/me/applications/inbox", response_model=list[ApplicationOut])
+def get_founder_inbox(
+    status: Literal["sent", "viewed", "postponed", "accepted", "rejected"] | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=50),
+    user: User = Depends(require_role("founder")),
+    session: Session = Depends(get_session),
+) -> list[ApplicationOut]:
+    """All applications across projects owned by the current founder."""
+    statement = (
+        select(Application, ProjectRole, Project, SpecialistProfile, User)
+        .join(ProjectRole, ProjectRole.id == Application.project_role_id)
+        .join(Project, Project.id == ProjectRole.project_id)
+        .join(SpecialistProfile, SpecialistProfile.id == Application.specialist_profile_id)
+        .join(User, User.id == SpecialistProfile.user_id)
+        .where(Project.owner_id == user.id)
+    )
+    if status is not None:
+        statement = statement.where(Application.status == status)
+    rows = session.execute(
+        statement.order_by(Application.created_at.desc(), Application.id.desc())
+        .offset((page - 1) * limit)
+        .limit(limit)
+    ).all()
+    return [
+        _application_out(session, application, role, project, profile, candidate)
+        for application, role, project, profile, candidate in rows
+    ]

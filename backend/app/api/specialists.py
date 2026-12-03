@@ -2,6 +2,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -10,9 +11,6 @@ from ..errors import NotFoundError
 from ..models import Skill, SpecialistProfile, SpecialistSkill, User
 
 router = APIRouter(prefix="/catalog/specialists", tags=["specialists"])
-
-
-from pydantic import BaseModel
 
 
 class SkillPublicOut(BaseModel):
