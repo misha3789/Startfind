@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+
 from ..access import current_user, get_session, require_owner, require_role
 from ..errors import AccessError, NotFoundError, SystemAppError, ValidationAppError
 from ..models import Notification, Project, ProjectTask, SpecialistProfile, TeamMember, User
