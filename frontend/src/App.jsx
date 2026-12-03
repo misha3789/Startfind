@@ -11,21 +11,24 @@ import ProjectCatalog from "./screens/ProjectCatalog.jsx";
 import MyApplications from "./screens/MyApplications.jsx";
 import FounderInbox from "./screens/FounderInbox.jsx";
 import SpecialistCatalog from "./screens/SpecialistCatalog.jsx";
-import MyTeams from "./screens/MyTeams.jsx";\nimport Favorites from "./screens/Favorites.jsx";
+import MyTeams from "./screens/MyTeams.jsx";
+import Favorites from "./screens/Favorites.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
 
 const FOUNDER_TABS = [
   { id: "home", label: "Обзор", icon: "home" },
   { id: "projects", label: "Проекты", icon: "building" },
   { id: "specialists", label: "Специалисты", icon: "users" },
-  { id: "inbox", label: "Заявки", icon: "inbox" },\n  { id: "favorites", label: "Избранное", icon: "heart" },
+  { id: "inbox", label: "Заявки", icon: "inbox" },
+  { id: "favorites", label: "Избранное", icon: "heart" },
   { id: "profile", label: "Профиль", icon: "user" },
 ];
 const SPECIALIST_TABS = [
   { id: "home", label: "Обзор", icon: "home" },
   { id: "catalog", label: "Стартапы", icon: "rocket" },
   { id: "applications", label: "Отклики", icon: "inbox" },
-  { id: "teams", label: "Команды", icon: "users" },\n  { id: "favorites", label: "Избранное", icon: "heart" },
+  { id: "teams", label: "Команды", icon: "users" },
+  { id: "favorites", label: "Избранное", icon: "heart" },
   { id: "profile", label: "Профиль", icon: "user" },
 ];
 
@@ -84,7 +87,8 @@ function Shell() {
         {tab === "inbox" && activeRole === "founder" && <FounderInbox />}
         {tab === "catalog" && activeRole === "specialist" && <ProjectCatalog user={user} activeRole={activeRole} />}
         {tab === "applications" && activeRole === "specialist" && <MyApplications />}
-        {tab === "teams" && activeRole === "specialist" && <MyTeams />}\n        {tab === "favorites" && <Favorites user={user} activeRole={activeRole} />}
+        {tab === "teams" && activeRole === "specialist" && <MyTeams />}
+        {tab === "favorites" && <Favorites user={user} activeRole={activeRole} />}
         {tab === "profile" && <Profile key={user.id} userId={user.id} user={user} activeRole={activeRole} onNavigate={setTab} />}
       </main>
 
