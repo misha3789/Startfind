@@ -245,7 +245,9 @@ def decide_application(
     session: Session = Depends(get_session),
     now: datetime = Depends(utc_now),
 ) -> ApplicationOut:
-    application = session.get(Application, application_id)
+    application = session.scalar(
+        select(Application).where(Application.id == application_id).with_for_update()
+    )
     if application is None:
         raise NotFoundError()
     role = session.get(ProjectRole, application.project_role_id)
@@ -263,7 +265,7 @@ def decide_application(
 
     if application.status == body.status:
         return _application_out(session, application, role, project, profile, candidate)
-    if application.status not in ACTIVE_APPLICATION_STATUSES:
+    if application.status not in ("sent", "viewed", "postponed"):
         raise RuleError(
             "RULE_INVALID_STATUS_TRANSITION",
             message=f"Отклик уже обработан (статус: {application.status}).",

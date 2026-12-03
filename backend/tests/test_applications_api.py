@@ -134,6 +134,15 @@ def test_only_project_owner_can_review_applications_and_capacity_is_enforced(cli
     assert accepted.status_code == 200
     assert accepted.json()["role_status"] == "closed"
 
+    cannot_revoke = client.patch(
+        f"/applications/{first.json()['id']}",
+        headers=founder_headers,
+        json={"status": "rejected"},
+    )
+    assert cannot_revoke.status_code == 409
+    assert cannot_revoke.json()["code"] == "RULE_INVALID_STATUS_TRANSITION"
+    assert session.scalar(select(func.count()).select_from(TeamMember)) == 1
+
     full_role = client.patch(
         f"/applications/{second.json()['id']}",
         headers=founder_headers,
