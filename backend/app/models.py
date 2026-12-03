@@ -260,9 +260,6 @@ class ProjectMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
-EXPECTED_TABLES = tuple(Base.metadata.tables)
-
-
 class Favorite(Base):
     """A user's saved project or specialist profile."""
 
@@ -289,3 +286,6 @@ class Favorite(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+EXPECTED_TABLES = tuple(Base.metadata.tables)
