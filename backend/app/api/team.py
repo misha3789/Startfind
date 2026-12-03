@@ -185,7 +185,6 @@ def _finish_membership(
         remaining < role.places
         and project.status == "active"
         and project.recruitment_status == "open"
-        and _is_visible(project, now)
     ):
         role.status = "open"
     try:
