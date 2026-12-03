@@ -108,10 +108,12 @@ curl https://app.example.com/health
 
 ## 7. Подключить Telegram Mini App
 
-1. Откройте BotFather и выберите нужного бота.
-2. Установите домен Mini App в настройках бота (если BotFather запрашивает домен через команду `/setdomain`, укажите домен без пути).
-3. Установите URL Web App/кнопки меню на `https://app.example.com` через настройки Menu Button или Web App в BotFather.
+1. Откройте @BotFather и выберите нужного бота.
+2. Чтобы открыть приложение через кнопку меню чата, используйте команду `/setmenubutton` (или Bot Settings → Menu Button), укажите название кнопки и URL `https://app.example.com`.
+3. Если нужна кнопка запуска приложения в профиле бота, настройте Main Mini App через BotFather.
 4. Откройте Mini App из Telegram и проверьте вход, создание проекта, поиск специалистов, заявки и чат.
+
+Не путайте `/setmenubutton` с настройками Telegram Login Widget: для запуска Mini App из меню используется именно Menu Button. Официальное описание вариантов запуска: https://core.telegram.org/bots/webapps
 
 В production не задавайте `VITE_DEV_INIT_DATA`: авторизация должна использовать подписанный Telegram `initData`, который проверяет backend. Никогда не доверяйте Telegram user ID, переданному frontend отдельно.
 
