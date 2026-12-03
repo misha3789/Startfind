@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
-import Icon from "../components/Icon.jsx";\nimport FavoriteButton from "../components/FavoriteButton.jsx";
+import Icon from "../components/Icon.jsx";
+import FavoriteButton from "../components/FavoriteButton.jsx";
 
 export default function SpecialistCatalog() {
   const [items, setItems] = useState([]);
@@ -13,7 +14,29 @@ export default function SpecialistCatalog() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);\n  const [favoriteIds, setFavoriteIds] = useState(new Set());\n  const [favoriteBusy, setFavoriteBusy] = useState(new Set());
+  const [error, setError] = useState(null);
+  const [favoriteIds, setFavoriteIds] = useState(new Set());
+  const [favoriteBusy, setFavoriteBusy] = useState(new Set());
+  const [favoriteIds, setFavoriteIds] = useState(new Set());
+  const [favoriteBusy, setFavoriteBusy] = useState(new Set());
+
+  useEffect(() => {
+    api.getMyFavorites().then((rows) => setFavoriteIds(new Set(rows.filter((row) => row.target_type === "specialist").map((row) => row.target_id)))).catch(() => {});
+  }, []);
+
+  async function toggleFavorite(profileId) {
+    setFavoriteBusy((current) => new Set(current).add(profileId));
+    try {
+      if (favoriteIds.has(profileId)) {
+        await api.removeFavorite("specialist", profileId);
+        setFavoriteIds((current) => { const next = new Set(current); next.delete(profileId); return next; });
+      } else {
+        await api.addFavorite("specialist", profileId);
+        setFavoriteIds((current) => new Set(current).add(profileId));
+      }
+    } catch (e) { setError(e.body ?? { code: "SYS_INTERNAL" }); }
+    finally { setFavoriteBusy((current) => { const next = new Set(current); next.delete(profileId); return next; }); }
+  }
 
   useEffect(() => {
     api.directions().then(setDirections).catch(() => setDirections([]));
@@ -94,13 +117,16 @@ export default function SpecialistCatalog() {
         <>
           <div className="specialist-grid">
             {items.map((item) => (
-              <button className="specialist-card" key={item.profile_id} onClick={() => openProfile(item.profile_id)}>
-                <div className="specialist-card-head"><span className="candidate-avatar">{(item.name || "S").slice(0, 1).toUpperCase()}</span><span className="availability-pill"><span></span>{item.hours_per_week} ч/нед.</span></div>
-                <strong>{item.name}</strong>
-                <span className="muted specialist-direction">{item.direction || "Направление не указано"}</span>
-                <div className="candidate-skill-row">{(item.skills || []).slice(0, 4).map((skill) => <span className="role-tag" key={skill.id}>{skill.name}</span>)}{item.skills?.length > 4 && <span className="role-tag">+{item.skills.length - 4}</span>}</div>
-                <span className="specialist-open">Смотреть профиль <Icon name="arrow" size={14} /></span>
-              </button>
+              <article className="specialist-card" key={item.profile_id}>
+                <button className="specialist-card-open" onClick={() => openProfile(item.profile_id)}>
+                  <div className="specialist-card-head"><span className="candidate-avatar">{(item.name || "S").slice(0, 1).toUpperCase()}</span><span className="availability-pill"><span></span>{item.hours_per_week} ч/нед.</span></div>
+                  <strong>{item.name}</strong>
+                  <span className="muted specialist-direction">{item.direction || "Направление не указано"}</span>
+                  <div className="candidate-skill-row">{(item.skills || []).slice(0, 4).map((skill) => <span className="role-tag" key={skill.id}>{skill.name}</span>)}{item.skills?.length > 4 && <span className="role-tag">+{item.skills.length - 4}</span>}</div>
+                  <span className="specialist-open">Смотреть профиль <Icon name="arrow" size={14} /></span>
+                </button>
+                <FavoriteButton isFavorite={favoriteIds.has(item.profile_id)} busy={favoriteBusy.has(item.profile_id)} onClick={() => toggleFavorite(item.profile_id)} />
+              </article>
             ))}
           </div>
           {loading && page > 1 && <p className="muted helper">Загружаем ещё…</p>}
