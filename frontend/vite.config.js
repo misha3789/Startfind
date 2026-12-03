@@ -11,6 +11,7 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok.io"],
     proxy: Object.fromEntries(paths.map((p) => [p, { target: backend, changeOrigin: true }])),
   },
 });
