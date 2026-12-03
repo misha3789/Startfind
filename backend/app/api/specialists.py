@@ -44,7 +44,13 @@ def _specialist_out(session: Session, profile: SpecialistProfile, user: User) ->
         hours_per_week=profile.hours_per_week,
         portfolio=profile.portfolio,
         portfolio_items=[
-            {"id": item.id, "title": item.title, "description": item.description, "url": item.url, "category": item.category}
+            {
+                "id": item.id,
+                "title": item.title,
+                "description": item.description,
+                "url": item.url,
+                "category": item.category,
+            }
             for item in session.scalars(
                 select(PortfolioItem)
                 .where(PortfolioItem.specialist_profile_id == profile.id)
