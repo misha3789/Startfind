@@ -5,7 +5,7 @@ export default function Home({ user, activeRole }) {
     <section>
       <h1>Привет, {user.name}!</h1>
       <p className="muted">Активная роль: {ROLE_LABELS[activeRole] ?? activeRole}</p>
-      <p>Профиль и подбор проектов появятся в следующих версиях.</p>
+      <p>{activeRole === "specialist" ? "Заполните профиль, чтобы представить свои навыки и доступность." : "Создайте проект и опишите, каких специалистов вы ищете."}</p>
     </section>
   );
 }
