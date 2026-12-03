@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
-import Icon from "../components/Icon.jsx";
+import Icon from "../components/Icon.jsx";\nimport FavoriteButton from "../components/FavoriteButton.jsx";
 
 export default function SpecialistCatalog() {
   const [items, setItems] = useState([]);
@@ -13,7 +13,7 @@ export default function SpecialistCatalog() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null);\n  const [favoriteIds, setFavoriteIds] = useState(new Set());\n  const [favoriteBusy, setFavoriteBusy] = useState(new Set());
 
   useEffect(() => {
     api.directions().then(setDirections).catch(() => setDirections([]));
