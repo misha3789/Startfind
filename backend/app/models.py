@@ -288,4 +288,26 @@ class Favorite(Base):
     )
 
 
+class PortfolioItem(Base):
+    """A public work sample attached to a specialist profile."""
+
+    __tablename__ = "portfolio_items"
+    __table_args__ = (
+        CheckConstraint("length(trim(title)) BETWEEN 1 AND 120", name="ck_portfolio_items_title"),
+        CheckConstraint("url LIKE 'https://%' AND length(url) <= 2048", name="ck_portfolio_items_https_url"),
+        CheckConstraint("description IS NULL OR length(description) <= 1000", name="ck_portfolio_items_description"),
+        Index("ix_portfolio_items_profile_created", "specialist_profile_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    specialist_profile_id: Mapped[int] = mapped_column(
+        ForeignKey("specialist_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(1000))
+    url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    category: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
 EXPECTED_TABLES = tuple(Base.metadata.tables)
