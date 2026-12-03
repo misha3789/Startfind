@@ -15,7 +15,12 @@ def upgrade() -> None:
         "project_tasks",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("project_id", sa.Integer(), sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("assigned_member_id", sa.Integer(), sa.ForeignKey("team_members.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "assigned_member_id",
+            sa.Integer(),
+            sa.ForeignKey("team_members.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("created_by", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
         sa.Column("title", sa.String(length=160), nullable=False),
         sa.Column("description", sa.String(length=1500), nullable=True),
