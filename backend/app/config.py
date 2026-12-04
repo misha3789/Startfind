@@ -11,6 +11,7 @@ class Settings:
     bot_token: str
     database_url: str
     init_data_max_age: int = DEFAULT_INIT_DATA_MAX_AGE
+    telegram_webhook_url: str | None = None
 
 
 def get_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -28,4 +29,10 @@ def get_settings(env: Mapping[str, str] | None = None) -> Settings:
         max_age = 0
     if max_age <= 0:
         raise RuntimeError("INIT_DATA_MAX_AGE должен быть целым положительным числом секунд")
-    return Settings(bot_token=bot_token, database_url=database_url, init_data_max_age=max_age)
+    webhook_url = env.get("TELEGRAM_WEBHOOK_URL", "").strip() or None
+    return Settings(
+        bot_token=bot_token,
+        database_url=database_url,
+        init_data_max_age=max_age,
+        telegram_webhook_url=webhook_url,
+    )
