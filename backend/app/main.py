@@ -1,4 +1,5 @@
 """Точка входа: фабрика приложения FastAPI."""
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -19,10 +20,13 @@ from .api.project_tasks import router as project_tasks_router
 from .api.projects import router as projects_router
 from .api.specialists import router as specialists_router
 from .api.team import router as team_router
+from .telegram_bot import register_telegram_webhook, router as telegram_bot_router
 
 from .config import Settings, get_settings
 from .db import make_engine, make_session_factory
 from .errors import install_handlers
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -33,6 +37,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         try:
+            if settings.telegram_webhook_url:
+                try:
+                    await register_telegram_webhook(settings)
+                except Exception:
+                    # Не выводим исключение: URL Bot API содержит секретный токен бота.
+                    logger.warning("Не удалось зарегистрировать Telegram webhook. Проверьте настройки сервера.")
             yield
         finally:
             engine.dispose()
@@ -58,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(notifications_router)
     app.include_router(favorites_router)
     app.include_router(recommendations_router)
+    app.include_router(telegram_bot_router)
 
     @app.get("/health")
     def health() -> dict:
