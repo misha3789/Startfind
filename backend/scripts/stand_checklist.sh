@@ -8,7 +8,7 @@ REPO="${REPO_DIR:-.}"
 FAIL=0
 
 ok() { echo "[ OK ] $1"; }
-bad() { echo "[FAIL] $1"; }
+bad() { echo "[FAIL] $1"; FAIL=1; }
 
 if [ -n "$URL" ]; then
   [[ "$URL" == https://* ]] && ok "адрес стенда по HTTPS" || bad "адрес стенда не HTTPS"
