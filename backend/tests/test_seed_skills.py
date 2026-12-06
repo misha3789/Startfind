@@ -3,10 +3,12 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.db import make_session_factory
-from app.main import seed_skills_catalogue
+from app.config import Settings
+from app.main import create_app
+from tests.helpers import BOT_TOKEN
 from app.models import Skill
 from scripts.seed_skills import DEFAULT_CSV, SeedError, main, read_rows, seed, validate_catalog
 
@@ -145,22 +147,22 @@ def test_main_returns_nonzero_for_missing_csv(tmp_path, capsys):
     assert "файл не найден" in captured.err
 
 
-def test_startup_seed_populates_public_catalog_and_is_idempotent(client, engine):
-    session_factory = make_session_factory(engine.url.render_as_string(hide_password=False))
+def test_application_startup_populates_public_catalog_idempotently(engine, session):
+    database_url = engine.url.render_as_string(hide_password=False)
 
-    first = seed_skills_catalogue(session_factory)
-    second = seed_skills_catalogue(session_factory)
+    # Two independent app starts model Render restarts/deploys against the same DB.
+    for _ in range(2):
+        app = create_app(Settings(bot_token=BOT_TOKEN, database_url=database_url))
+        with TestClient(app) as startup_client:
+            directions = startup_client.get("/directions")
+            assert directions.status_code == 200
+            assert directions.json() == ["Аналитика", "Дизайн", "Маркетинг", "Разработка"]
 
-    assert first == {"added": 48, "existing": 0}
-    assert second == {"added": 0, "existing": 48}
+            search = startup_client.get("/skills", params={"query": "Python"})
+            assert search.status_code == 200
+            assert any(
+                item["name"] == "Python" and item["direction"] == "Разработка"
+                for item in search.json()
+            )
 
-    directions = client.get("/directions")
-    assert directions.status_code == 200
-    assert directions.json() == ["Аналитика", "Дизайн", "Маркетинг", "Разработка"]
-
-    search = client.get("/skills", params={"query": "Python"})
-    assert search.status_code == 200
-    assert any(
-        item["name"] == "Python" and item["direction"] == "Разработка"
-        for item in search.json()
-    )
+    assert count(session) == 48
