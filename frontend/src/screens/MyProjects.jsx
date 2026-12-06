@@ -121,20 +121,37 @@ export default function MyProjects({ user }) {
 
       <div className="project-list-toolbar">
         <label className="search-field"><Icon name="search" size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти свой проект…" /></label>
-        <div className="filter-pills project-filter-pills">
-          {FILTERS.map((item) => (
-            <button key={item.id} className={filter === item.id ? "filter-pill active" : "filter-pill"} onClick={() => setFilter(item.id)}>{item.label}</button>
-          ))}
+        <div className="my-projects-toolbar-actions">
+          <div className="filter-pills project-filter-pills">
+            {FILTERS.map((item) => (
+              <button key={item.id} className={filter === item.id ? "filter-pill active" : "filter-pill"} onClick={() => setFilter(item.id)}>{item.label}</button>
+            ))}
+          </div>
+          <button type="button" className="secondary-button project-refresh-button" onClick={load} disabled={loading}>
+            <Icon name="refresh" size={15} /> Обновить
+          </button>
         </div>
       </div>
 
       {loading ? (
         <div className="project-grid">{[1, 2, 3].map((item) => <div className="project-skeleton" key={item} />)}</div>
+      ) : error && projects.length === 0 ? (
+        <div className="empty-state" role="alert">
+          <span className="empty-icon"><Icon name="refresh" size={24} /></span>
+          <h3>Не удалось загрузить ваши проекты</h3>
+          <p>Проверьте подключение и повторите загрузку. Сами проекты при этом не удаляются.</p>
+          <button type="button" className="secondary-button" onClick={load}>Повторить загрузку</button>
+        </div>
       ) : visible.length === 0 ? (
         <div className="empty-state">
           <span className="empty-icon"><Icon name={query || filter !== "all" ? "search" : "rocket"} size={24} /></span>
           <h3>{projects.length ? "Ничего не найдено" : "Ваша первая идея начинается здесь"}</h3>
-          <p>{projects.length ? "Попробуйте изменить поисковый запрос или фильтр." : "Создайте стартап, опубликуйте роли и найдите людей, которые помогут воплотить идею."}</p>
+          <p>{projects.length ? "Попробуйте изменить поисковый запрос или фильтр." : "Черновики, сохранённые после нажатия «Далее», появятся здесь. Текст формы до нажатия «Далее» хранится только на этом устройстве."}</p>
+          {projects.length > 0 && (query || filter !== "all") && (
+            <button type="button" className="secondary-button" onClick={() => { setQuery(""); setFilter("all"); }}>
+              Сбросить фильтры
+            </button>
+          )}
           {!projects.length && <button className="primary-button" onClick={() => setCreating(true)}><Icon name="plus" size={15} /> Создать первый проект</button>}
         </div>
       ) : (
