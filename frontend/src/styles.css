@@ -1238,3 +1238,11 @@ small { line-height: 1.4; }
   .direction-option { padding-inline: 8px; }
   .empty-state-actions { flex-direction: column; align-items: stretch; }
 }
+
+.my-projects-toolbar-actions { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 0; }
+.project-refresh-button { flex: 0 0 auto; min-height: 38px; padding: 8px 11px; font-size: 11px; }
+@media (max-width: 560px) {
+  .my-projects-toolbar-actions { align-items: flex-start; flex-direction: column; }
+  .project-filter-pills { max-width: 100%; }
+  .project-refresh-button { align-self: flex-end; }
+}
