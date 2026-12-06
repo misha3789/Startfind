@@ -141,3 +141,19 @@ def test_main_returns_nonzero_for_missing_csv(tmp_path, capsys):
     captured = capsys.readouterr()
     assert "Ошибка:" in captured.err
     assert "файл не найден" in captured.err
+
+
+def test_seeded_catalog_is_available_through_public_api(client, session):
+    rows = read_rows(DEFAULT_CSV)
+    seed(session, rows)
+
+    directions = client.get("/directions")
+    assert directions.status_code == 200
+    assert directions.json() == ["Аналитика", "Дизайн", "Маркетинг", "Разработка"]
+
+    search = client.get("/skills", params={"query": "Python"})
+    assert search.status_code == 200
+    assert any(
+        item["name"] == "Python" and item["direction"] == "Разработка"
+        for item in search.json()
+    )
