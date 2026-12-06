@@ -8,9 +8,9 @@ from sqlalchemy import func, select
 
 from app.config import Settings
 from app.main import create_app
-from tests.helpers import BOT_TOKEN
 from app.models import Skill
 from scripts.seed_skills import DEFAULT_CSV, SeedError, main, read_rows, seed, validate_catalog
+from tests.helpers import BOT_TOKEN
 
 
 def count(session):
