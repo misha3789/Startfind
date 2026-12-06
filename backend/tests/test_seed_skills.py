@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
+from app.db import make_session_factory
+from app.main import seed_skills_catalogue
 from app.models import Skill
 from scripts.seed_skills import DEFAULT_CSV, SeedError, main, read_rows, seed, validate_catalog
 
@@ -70,7 +72,6 @@ def test_real_skills_csv_has_mvp_count_per_direction():
     validate_catalog(rows)
 
 
-
 def test_catalog_rejects_direction_with_too_few_skills():
     rows = [
         (f"Skill {i}", direction)
@@ -93,6 +94,7 @@ def test_catalog_rejects_unknown_direction():
 
     with pytest.raises(SeedError, match="неверный список направлений"):
         validate_catalog(rows)
+
 
 def test_csv_duplicates_rejected(tmp_path):
     p = write_csv(tmp_path, "name,direction\nPython,Разработка\npython,Разработка\n")
@@ -143,9 +145,14 @@ def test_main_returns_nonzero_for_missing_csv(tmp_path, capsys):
     assert "файл не найден" in captured.err
 
 
-def test_seeded_catalog_is_available_through_public_api(client, session):
-    rows = read_rows(DEFAULT_CSV)
-    seed(session, rows)
+def test_startup_seed_populates_public_catalog_and_is_idempotent(client, engine):
+    session_factory = make_session_factory(engine.url.render_as_string(hide_password=False))
+
+    first = seed_skills_catalogue(session_factory)
+    second = seed_skills_catalogue(session_factory)
+
+    assert first == {"added": 48, "existing": 0}
+    assert second == {"added": 0, "existing": 48}
 
     directions = client.get("/directions")
     assert directions.status_code == 200
