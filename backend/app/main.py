@@ -29,6 +29,17 @@ from .errors import install_handlers
 logger = logging.getLogger(__name__)
 
 
+def seed_skills_catalogue(session_factory) -> dict[str, int]:
+    """Idempotently ensure the packaged skills catalogue exists in the database."""
+    # Import locally so the API's module import has no script-side effects.
+    from scripts.seed_skills import DEFAULT_CSV, read_rows, seed, validate_catalog
+
+    rows = read_rows(DEFAULT_CSV)
+    validate_catalog(rows)
+    with session_factory() as session:
+        return seed(session, rows)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     engine = make_engine(settings.database_url)
@@ -37,6 +48,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         try:
+            try:
+                result = seed_skills_catalogue(session_factory)
+                logger.info(
+                    "Справочник навыков проверен: добавлено %s, уже существовало %s",
+                    result["added"],
+                    result["existing"],
+                )
+            except Exception:
+                # Не останавливаем API при сбое автозагрузки; причина видна в логах.
+                logger.exception("Не удалось автоматически загрузить справочник навыков.")
+
             if settings.telegram_webhook_url:
                 try:
                     await register_telegram_webhook(settings)
