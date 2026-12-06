@@ -9,7 +9,7 @@ const LEVELS = [
 ];
 
 /**
- * Выбор направления и навыков только из серверного справочника.
+ * Направление и навыки выбираются из единого серверного справочника.
  * value: [{ skill_id, level }].
  */
 export default function SkillPicker({
@@ -23,37 +23,57 @@ export default function SkillPicker({
   showDirection = true,
 }) {
   const [directions, setDirections] = useState([]);
+  const [directionError, setDirectionError] = useState(null);
+  const [directionsAttempt, setDirectionsAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loadingDirections, setLoadingDirections] = useState(true);
   const [loadingSkills, setLoadingSkills] = useState(false);
-  const [error, setError] = useState(null);
+  const [skillError, setSkillError] = useState(null);
   const [knownSkills, setKnownSkills] = useState({});
 
   useEffect(() => {
     let active = true;
+    setLoadingDirections(true);
+    setDirectionError(null);
     api.directions()
-      .then((items) => { if (active) setDirections(items); })
-      .catch((e) => { if (active) setError(e.body ?? { code: "SYS_INTERNAL" }); })
-      .finally(() => { if (active) setLoadingDirections(false); });
+      .then((items) => {
+        if (active) setDirections(Array.isArray(items) ? items : []);
+      })
+      .catch((e) => {
+        if (active) setDirectionError(e.body ?? { code: "SYS_INTERNAL" });
+      })
+      .finally(() => {
+        if (active) setLoadingDirections(false);
+      });
     return () => { active = false; };
-  }, []);
+  }, [directionsAttempt]);
 
   useEffect(() => {
-    const term = query.trim();
-    if (term.length < minQueryLength) {
-      setResults([]);
-      setLoadingSkills(false);
-      return undefined;
-    }
     let active = true;
+    const term = query.trim();
+    setResults([]);
+    setSkillError(null);
+
+    if (term.length < minQueryLength) {
+      setLoadingSkills(false);
+      return () => { active = false; };
+    }
+
+    setLoadingSkills(true);
     const timer = setTimeout(() => {
-      setLoadingSkills(true);
       api.searchSkills(term)
-        .then((items) => { if (active) setResults(items); })
-        .catch((e) => { if (active) setError(e.body ?? { code: "SYS_INTERNAL" }); })
-        .finally(() => { if (active) setLoadingSkills(false); });
+        .then((items) => {
+          if (active) setResults(Array.isArray(items) ? items : []);
+        })
+        .catch((e) => {
+          if (active) setSkillError(e.body ?? { code: "SYS_INTERNAL" });
+        })
+        .finally(() => {
+          if (active) setLoadingSkills(false);
+        });
     }, 250);
+
     return () => {
       active = false;
       clearTimeout(timer);
@@ -76,13 +96,41 @@ export default function SkillPicker({
   return (
     <section className="skill-picker">
       {showDirection && (
-        <label className="field">
+        <div className="field">
           <span>Направление</span>
-          <select value={direction ?? ""} onChange={(e) => onDirectionChange(e.target.value)} disabled={loadingDirections}>
-            <option value="">{loadingDirections ? "Загрузка направлений…" : "Выберите направление"}</option>
-            {directions.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </label>
+          {loadingDirections ? (
+            <p className="muted helper" role="status">Загружаем направления…</p>
+          ) : directionError ? (
+            <div className="catalog-inline-state" role="alert">
+              <p>Не удалось загрузить направления. Проверьте подключение и повторите попытку.</p>
+              <button type="button" className="secondary-button" onClick={() => setDirectionsAttempt((n) => n + 1)}>
+                Повторить загрузку
+              </button>
+              <ErrorMessage error={directionError} />
+            </div>
+          ) : directions.length === 0 ? (
+            <div className="catalog-inline-state" role="status">
+              <p>Справочник направлений пока пуст. После загрузки справочника здесь появятся варианты выбора.</p>
+              <button type="button" className="secondary-button" onClick={() => setDirectionsAttempt((n) => n + 1)}>
+                Обновить список
+              </button>
+            </div>
+          ) : (
+            <div className="direction-options" role="group" aria-label="Выберите направление">
+              {directions.map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  className={direction === item ? "direction-option active" : "direction-option"}
+                  aria-pressed={direction === item}
+                  onClick={() => onDirectionChange?.(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       <label className="field">
@@ -92,14 +140,15 @@ export default function SkillPicker({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={`Введите не менее ${minQueryLength} символов`}
           autoComplete="off"
+          aria-label="Поиск навыка в справочнике"
         />
       </label>
 
       {query.trim().length > 0 && query.trim().length < minQueryLength && (
         <p className="muted helper">Для поиска введите ещё {minQueryLength - query.trim().length} симв.</p>
       )}
-      {loadingSkills && <p className="muted helper">Ищем в справочнике…</p>}
-      {!loadingSkills && results.length > 0 && (
+      {loadingSkills && <p className="muted helper" role="status">Ищем в справочнике…</p>}
+      {!loadingSkills && !skillError && results.length > 0 && (
         <div className="suggestions" role="listbox" aria-label="Найденные навыки">
           {results.filter((skill) => !selectedIds.has(skill.id)).map((skill) => (
             <button type="button" className="suggestion" key={skill.id} onClick={() => addSkill(skill)}>
@@ -108,9 +157,10 @@ export default function SkillPicker({
           ))}
         </div>
       )}
-      {!loadingSkills && query.trim().length >= minQueryLength && results.length === 0 && (
-        <p className="muted helper">Ничего не найдено в справочнике.</p>
+      {!loadingSkills && !skillError && query.trim().length >= minQueryLength && results.length === 0 && (
+        <p className="muted helper" role="status">Совпадений нет. Проверьте написание или попробуйте другое название.</p>
       )}
+      {skillError && <ErrorMessage error={skillError} />}
 
       <div className="selected-skills">
         <strong>Выбранные навыки ({value.length})</strong>
@@ -134,7 +184,6 @@ export default function SkillPicker({
           );
         })}
       </div>
-      <ErrorMessage error={error} />
     </section>
   );
 }

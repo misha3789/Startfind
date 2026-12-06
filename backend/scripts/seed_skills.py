@@ -1,4 +1,4 @@
-"""Идемпотентная загрузка справочника навыков из docs/skills.csv (колонки name, direction).
+"""Идемпотентная загрузка справочника навыков из data/skills.csv (колонки name, direction).
 
 Запуск из папки backend:
     python -m scripts.seed_skills [--csv путь] [--dry-run]
@@ -21,8 +21,17 @@ from app.config import get_settings
 from app.db import make_engine, make_session_factory
 from app.models import Skill
 
-# локально: <репозиторий>/docs/skills.csv; в контейнере docs монтируется в /docs
-DEFAULT_CSV = Path(__file__).resolve().parents[2] / "docs" / "skills.csv"
+# Основной файл лежит в backend/data, чтобы попадать в Docker-образ Render
+# (его Root Directory = backend). Резервные пути нужны для старых локальных запусков
+# и docker-compose, где верхнеуровневый docs смонтирован в /docs.
+_BACKEND_ROOT = Path(__file__).resolve().parents[1]
+_REPOSITORY_ROOT = _BACKEND_ROOT.parent
+_CSV_CANDIDATES = (
+    _BACKEND_ROOT / "data" / "skills.csv",
+    _REPOSITORY_ROOT / "docs" / "skills.csv",
+    Path("/docs/skills.csv"),
+)
+DEFAULT_CSV = next((candidate for candidate in _CSV_CANDIDATES if candidate.is_file()), _CSV_CANDIDATES[0])
 REQUIRED_COLUMNS = ("name", "direction")
 EXPECTED_DIRECTIONS = {"Разработка", "Дизайн", "Маркетинг", "Аналитика"}
 MIN_SKILLS_PER_DIRECTION = 10

@@ -18,6 +18,7 @@ export default function ProjectCatalog({ user, activeRole }) {
   const [error, setError] = useState(null);
   const [favoriteIds, setFavoriteIds] = useState(new Set());
   const [favoriteBusy, setFavoriteBusy] = useState(new Set());
+  const hasFilters = Boolean(query.trim() || topic.trim() || stage.trim());
 
   useEffect(() => {
     api.getMyFavorites().then((rows) => setFavoriteIds(new Set(rows.filter((row) => row.target_type === "project").map((row) => row.target_id)))).catch(() => {});
@@ -63,13 +64,29 @@ export default function ProjectCatalog({ user, activeRole }) {
     setter(value);
   }
 
-  const reload = () => api.getCatalogProjects({ query, topic, stage, sort, page: 1, limit: 20 })
-    .then((items) => {
+  const reload = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const items = await api.getCatalogProjects({ query, topic, stage, sort, page: 1, limit: 20 });
       setProjects(items);
       setPage(1);
       setHasMore(items.length === 20);
-    })
-    .catch((e) => setError(e.body ?? { code: "SYS_INTERNAL" }));
+    } catch (e) {
+      setError(e.body ?? { code: "SYS_INTERNAL" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  function resetFilters() {
+    setQuery("");
+    setTopic("");
+    setStage("");
+    setSort("recent");
+    setPage(1);
+    setProjects([]);
+  }
 
   if (selected) {
     return (
@@ -92,6 +109,10 @@ export default function ProjectCatalog({ user, activeRole }) {
         <div><span className="eyebrow">ВОЗМОЖНОСТИ ДЛЯ ВАС</span><h1>Каталог стартапов</h1><p className="muted">Выбирайте проекты по интересам, стадии и направлениям команды.</p></div>
         <span className="heading-count"><Icon name="rocket" size={17} /> {projects.length}{hasMore ? "+" : ""}</span>
       </div>
+      <div className="catalog-visibility-note">
+        <Icon name="info" size={17} />
+        <p>В каталоге отображаются только опубликованные проекты с открытым набором. Черновики видны их авторам в разделе «Мои проекты». Если актуальность проекта не подтверждена в течение 15 дней, он временно скрывается до повторного подтверждения основателем.</p>
+      </div>
       <div className="catalog-toolbar">
         <label className="search-field"><Icon name="search" size={18} /><input type="search" value={query} onChange={(e) => updateFilter(setQuery, e.target.value)} placeholder="Название, идея или тематика" maxLength="100" /></label>
         <div className="catalog-filter-grid">
@@ -103,8 +124,30 @@ export default function ProjectCatalog({ user, activeRole }) {
       <ErrorMessage error={error} />
       {loading && page === 1 && projects.length === 0 ? (
         <div className="project-grid">{[1, 2, 3].map((item) => <div className="project-skeleton" key={item} />)}</div>
+      ) : error && projects.length === 0 ? (
+        <div className="empty-state">
+          <span className="empty-icon"><Icon name="refresh" size={24} /></span>
+          <h3>Не удалось загрузить каталог</h3>
+          <p>Проверьте подключение и попробуйте ещё раз.</p>
+          <button type="button" className="secondary-button" onClick={reload}>Повторить загрузку</button>
+        </div>
       ) : projects.length === 0 ? (
-        <div className="empty-state"><span className="empty-icon"><Icon name="search" size={24} /></span><h3>Подходящие стартапы не найдены</h3><p>{query || topic || stage ? "Попробуйте изменить фильтры." : "Новые проекты появятся здесь после публикации основателями."}</p></div>
+        <div className="empty-state">
+          <span className="empty-icon"><Icon name="search" size={24} /></span>
+          <h3>{hasFilters ? "По этим условиям проектов нет" : "Пока нет открытых проектов"}</h3>
+          <p>{hasFilters ? "Измените запрос или сбросьте фильтры, чтобы увидеть больше вариантов." : "Новые проекты появятся здесь после публикации. Попросите основателя проверить, что проект опубликован и набор открыт."}</p>
+          {!hasFilters && (
+            <ul className="catalog-empty-rules">
+              <li>Черновики отображаются только у их автора в разделе «Мои проекты».</li>
+              <li>Опубликованный проект должен иметь открытые роли и актуальное подтверждение.</li>
+              <li>После 14 дней приложение предлагает автору подтвердить актуальность; после 15 дней без подтверждения проект скрывается из каталога.</li>
+            </ul>
+          )}
+          <div className="empty-state-actions">
+            {hasFilters && <button type="button" className="secondary-button" onClick={resetFilters}>Сбросить фильтры</button>}
+            <button type="button" className="secondary-button" onClick={reload}>Обновить список</button>
+          </div>
+        </div>
       ) : (
         <>
           <div className="catalog-results-heading"><strong>Открытые возможности</strong><span className="muted">Показано: {projects.length}{hasMore ? "+" : ""}</span></div>
