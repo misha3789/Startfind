@@ -1,5 +1,6 @@
 """Seed справочника навыков: загрузка, идемпотентность, регистронезависимые дубли."""
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
@@ -46,6 +47,16 @@ def test_real_skills_csv_is_valid():
     rows = read_rows(DEFAULT_CSV)
     assert rows
     assert len({direction for _, direction in rows}) == 4
+
+
+def test_default_csv_is_packaged_inside_backend_for_render():
+    backend_dir = Path(__file__).resolve().parents[1]
+    packaged_csv = backend_dir / "data" / "skills.csv"
+    repository_csv = backend_dir.parent / "docs" / "skills.csv"
+
+    assert DEFAULT_CSV == packaged_csv
+    assert packaged_csv.is_file()
+    assert read_rows(packaged_csv) == read_rows(repository_csv)
 
 
 def test_real_skills_csv_has_mvp_count_per_direction():
