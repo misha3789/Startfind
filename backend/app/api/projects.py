@@ -409,7 +409,10 @@ def delete_project(
     if project.status != "draft":
         raise RuleError(
             "RULE_INVALID_STATUS_TRANSITION",
-            message="Удалить можно только неопубликованный черновик. Для опубликованного проекта используйте приостановку набора.",
+            message=(
+                "Удалить можно только неопубликованный черновик. "
+                "Для опубликованного проекта используйте приостановку набора."
+            ),
         )
     try:
         session.delete(project)
