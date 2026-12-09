@@ -1246,3 +1246,33 @@ small { line-height: 1.4; }
   .project-filter-pills { max-width: 100%; }
   .project-refresh-button { align-self: flex-end; }
 }
+
+
+/* Draft project deletion */
+.draft-project-actions,
+.resume-draft-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.resume-draft-actions { padding: 0; justify-content: flex-end; }
+.draft-project-actions > span { flex: 1 1 100%; color: var(--muted); font-size: 11px; }
+.draft-delete-button,
+.draft-delete-confirm {
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid rgba(193,75,75,.22);
+  border-radius: 9px;
+  color: #b04444;
+  background: rgba(193,75,75,.07);
+  font-size: 11px;
+  font-weight: 750;
+}
+.draft-delete-confirm { color: #fff; background: #b04444; border-color: #b04444; }
+.draft-delete-button:disabled,
+.draft-delete-confirm:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 560px) {
+  .resume-draft-actions { justify-content: flex-start; }
+}

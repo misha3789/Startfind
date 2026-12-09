@@ -51,6 +51,7 @@ export const api = {
   deletePortfolioItem: (itemId) => request("DELETE", `/me/portfolio/${itemId}`),
   getMyProjects: () => request("GET", "/me/projects"),
   getProject: (id) => request("GET", `/projects/${id}`),
+  deleteProject: (id) => request("DELETE", `/projects/${id}`),
   createProject: (project) => request("POST", "/projects", project),
   updateProject: (id, project) => request("PATCH", `/projects/${id}`, project),
   publishProject: (id) => request("POST", `/projects/${id}/publish`),

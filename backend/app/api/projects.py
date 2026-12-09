@@ -397,6 +397,29 @@ def get_my_projects(
     return [_project_out(session, project, now) for project in projects]
 
 
+@router.delete("/projects/{project_id}", status_code=204)
+def delete_project(
+    project_id: int,
+    user: User = Depends(require_role("founder")),
+    session: Session = Depends(get_session),
+):
+    """Delete an unpublished draft owned by the current founder."""
+    project = _project(session, project_id)
+    require_owner(project.owner_id, user)
+    if project.status != "draft":
+        raise RuleError(
+            "RULE_INVALID_STATUS_TRANSITION",
+            message="Удалить можно только неопубликованный черновик. Для опубликованного проекта используйте приостановку набора.",
+        )
+    try:
+        session.delete(project)
+        session.commit()
+    except SQLAlchemyError:
+        session.rollback()
+        raise SystemAppError("SYS_TRANSACTION_FAILED") from None
+    return None
+
+
 @router.post("/projects/{project_id}/confirm", response_model=ProjectOut)
 def confirm_project(
     project_id: int,

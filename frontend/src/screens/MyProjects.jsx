@@ -4,7 +4,7 @@ import ErrorMessage from "../components/ErrorMessage.jsx";
 import Icon from "../components/Icon.jsx";
 import ProjectForm from "./ProjectForm.jsx";
 import ProjectDetails from "./ProjectDetails.jsx";
-import { readDraft } from "../drafts.js";
+import { clearDraft, readDraft } from "../drafts.js";
 
 const FILTERS = [
   { id: "all", label: "Все" },
@@ -33,6 +33,9 @@ export default function MyProjects({ user }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [savedDraft, setSavedDraft] = useState(() => Boolean(readDraft(`project:${user.id}:new`, null)));
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingProjectId, setDeletingProjectId] = useState(null);
+  const [confirmLocalDraftDelete, setConfirmLocalDraftDelete] = useState(false);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
 
@@ -47,6 +50,29 @@ export default function MyProjects({ user }) {
       setLoading(false);
     }
   }, []);
+
+  async function deleteDraft(project) {
+    setDeletingProjectId(project.id);
+    setError(null);
+    try {
+      await api.deleteProject(project.id);
+      setProjects((items) => items.filter((item) => item.id !== project.id));
+      setConfirmDeleteId(null);
+      clearDraft(`project:${user.id}:${project.id}`);
+      clearDraft(`project:${user.id}:new`);
+      setSavedDraft(false);
+    } catch (e) {
+      setError(e.body ?? { code: "SYS_INTERNAL" });
+    } finally {
+      setDeletingProjectId(null);
+    }
+  }
+
+  function deleteLocalDraft() {
+    clearDraft(`project:${user.id}:new`);
+    setSavedDraft(false);
+    setConfirmLocalDraftDelete(false);
+  }
 
   useEffect(() => { load(); }, [load]);
 
@@ -90,7 +116,11 @@ export default function MyProjects({ user }) {
     return (
       <ProjectForm
         userId={user.id}
-        onCancel={() => setCreating(false)}
+        onCancel={() => {
+          setCreating(false);
+          setSavedDraft(Boolean(readDraft(`project:${user.id}:new`, null)));
+          load();
+        }}
         onCreated={(project) => { setCreating(false); setSavedDraft(false); setSelected(project); load(); }}
       />
     );
@@ -115,7 +145,17 @@ export default function MyProjects({ user }) {
         <div className="resume-draft-banner">
           <span className="draft-banner-icon"><span>✦</span></span>
           <div><strong>У вас есть незавершённый проект</strong><small>Черновик сохранён на этом устройстве. Продолжите с того места, где остановились.</small></div>
-          <button className="secondary-button" onClick={() => setCreating(true)}>Продолжить <Icon name="arrow" size={14} /></button>
+          <div className="resume-draft-actions">
+            <button className="secondary-button" onClick={() => setCreating(true)}>Продолжить <Icon name="arrow" size={14} /></button>
+            {confirmLocalDraftDelete ? (
+              <>
+                <button type="button" className="draft-delete-confirm" onClick={deleteLocalDraft}>Удалить локальный черновик</button>
+                <button type="button" className="link" onClick={() => setConfirmLocalDraftDelete(false)}>Отмена</button>
+              </>
+            ) : (
+              <button type="button" className="draft-delete-button" onClick={() => setConfirmLocalDraftDelete(true)}>Удалить</button>
+            )}
+          </div>
         </div>
       )}
 
@@ -178,6 +218,28 @@ export default function MyProjects({ user }) {
                     </div>
                     <div className="owned-project-footer"><span className="muted">Обновлено: {dateLabel(project.last_activity_confirmation || project.updated_at)}</span><strong>Открыть <Icon name="arrow" size={14} /></strong></div>
                   </button>
+                  {project.status === "draft" && (
+                    <div className="draft-project-actions">
+                      {confirmDeleteId === project.id ? (
+                        <>
+                          <span>Черновик будет удалён без возможности восстановления.</span>
+                          <button
+                            type="button"
+                            className="draft-delete-confirm"
+                            disabled={deletingProjectId === project.id}
+                            onClick={() => deleteDraft(project)}
+                          >
+                            {deletingProjectId === project.id ? "Удаляем…" : "Да, удалить черновик"}
+                          </button>
+                          <button type="button" className="link" disabled={deletingProjectId === project.id} onClick={() => setConfirmDeleteId(null)}>Отмена</button>
+                        </>
+                      ) : (
+                        <button type="button" className="draft-delete-button" onClick={() => setConfirmDeleteId(project.id)}>
+                          Удалить черновик
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {project.confirmation_required && (
                     <button className="confirm-project-action" onClick={async (event) => {
                       event.stopPropagation();

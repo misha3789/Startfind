@@ -41,6 +41,15 @@ export default function ProjectForm({ userId, initialProject = null, onCreated, 
   const updateProject = (key, value) => setProject((current) => ({ ...current, [key]: value }));
   const updateRole = (index, key, value) => setRoles((items) => items.map((role, i) => i === index ? { ...role, [key]: value } : role));
 
+  function returnToDescription(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    // Persist synchronously so a Telegram WebView remount cannot restore step 2.
+    writeDraft(draftKey, { step: 1, project, roles, projectId });
+    setError(null);
+    setStep(1);
+  }
+
   async function next(event) {
     event.preventDefault();
     setBusy(true);
@@ -49,6 +58,7 @@ export default function ProjectForm({ userId, initialProject = null, onCreated, 
       const saved = projectId
         ? await api.updateProject(projectId, project)
         : await api.createProject(project);
+      writeDraft(draftKey, { step: 2, project, roles, projectId: saved.id });
       setProjectId(saved.id);
       setStep(2);
     } catch (e) {
@@ -146,7 +156,7 @@ export default function ProjectForm({ userId, initialProject = null, onCreated, 
           <button className="primary-button" disabled={busy || roles.some((role) => !role.title.trim() || role.skills.length === 0)}>
             {busy ? "Сохраняем…" : initialProject?.status === "draft" ? "Сохранить и опубликовать" : initialProject ? "Сохранить изменения" : "Сохранить роли и опубликовать"}
           </button>
-          <button type="button" className="secondary-button" onClick={() => setStep(1)} disabled={busy}>← Назад к описанию</button>
+          <button type="button" className="secondary-button" onClick={returnToDescription} disabled={busy}>← Назад к описанию</button>
         </form>
       )}
     </section>

@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from app.api.projects import utc_now
 from app.models import (
     Application,
+    Favorite,
     Project,
     ProjectRole,
     RoleSkill,
@@ -435,3 +436,40 @@ def test_freshness_days_13_14_15_and_confirm_reset(client, login, session, app):
     assert confirmed.status_code == 200 and confirmed.json()["confirmation_required"] is False
     app.dependency_overrides[utc_now] = lambda: BASE_TIME + timedelta(days=29)
     assert client.get(f"/projects/{project['id']}", headers=viewer).status_code == 200
+
+
+
+def test_owner_can_delete_draft_and_database_cascades_related_rows(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login, 1001)
+    project = create(client, owner, complete_project(skills))
+    owner_user = session.scalar(select(User).where(User.telegram_id == 1001))
+    session.add(Favorite(user_id=owner_user.id, target_type="project", project_id=project["id"]))
+    session.commit()
+
+    response = client.delete(f"/projects/{project['id']}", headers=owner)
+
+    assert response.status_code == 204
+    session.expire_all()
+    assert session.get(Project, project["id"]) is None
+    assert session.scalar(select(func.count()).select_from(ProjectRole)) == 0
+    assert session.scalar(select(func.count()).select_from(RoleSkill)) == 0
+    assert session.scalar(select(func.count()).select_from(Favorite)) == 0
+
+
+def test_only_owner_can_delete_drafts_and_published_projects_are_protected(client, login, session):
+    skills = add_skills(session)
+    owner = founder(client, login, 1001)
+    stranger = founder(client, login, 2002)
+    project = create(client, owner, complete_project(skills))
+
+    forbidden = client.delete(f"/projects/{project['id']}", headers=stranger)
+    assert forbidden.status_code == 403
+    assert forbidden.json()["code"] == "ACCESS_NOT_OWNER"
+    assert session.get(Project, project["id"]) is not None
+
+    publish(client, owner, project["id"])
+    rejected = client.delete(f"/projects/{project['id']}", headers=owner)
+    assert rejected.status_code == 409
+    assert rejected.json()["code"] == "RULE_INVALID_STATUS_TRANSITION"
+    assert session.get(Project, project["id"]) is not None
