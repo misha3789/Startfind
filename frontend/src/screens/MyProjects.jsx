@@ -51,7 +51,7 @@ export default function MyProjects({ user }) {
     }
   }, []);
 
-  async function deleteDraft(project) {
+  async function deleteProject(project) {
     setDeletingProjectId(project.id);
     setError(null);
     try {
@@ -60,7 +60,7 @@ export default function MyProjects({ user }) {
       setConfirmDeleteId(null);
       clearDraft(`project:${user.id}:${project.id}`);
       clearDraft(`project:${user.id}:new`);
-      setSavedDraft(false);
+      setSavedDraft(Boolean(readDraft(`project:${user.id}:new`, null)));
     } catch (e) {
       setError(e.body ?? { code: "SYS_INTERNAL" });
     } finally {
@@ -98,6 +98,13 @@ export default function MyProjects({ user }) {
         activeRole="founder"
         onBack={() => { setSelected(null); load(); }}
         onChanged={(project) => { setSelected(project); load(); }}
+        onDeleted={() => {
+          clearDraft(`project:${user.id}:${selected.id}`);
+          clearDraft(`project:${user.id}:new`);
+          setSelected(null);
+          setSavedDraft(Boolean(readDraft(`project:${user.id}:new`, null)));
+          load();
+        }}
         onEdit={(project) => { setSelected(null); setEditingProject(project); }}
       />
     );
@@ -218,28 +225,26 @@ export default function MyProjects({ user }) {
                     </div>
                     <div className="owned-project-footer"><span className="muted">Обновлено: {dateLabel(project.last_activity_confirmation || project.updated_at)}</span><strong>Открыть <Icon name="arrow" size={14} /></strong></div>
                   </button>
-                  {project.status === "draft" && (
-                    <div className="draft-project-actions">
-                      {confirmDeleteId === project.id ? (
-                        <>
-                          <span>Черновик будет удалён без возможности восстановления.</span>
-                          <button
-                            type="button"
-                            className="draft-delete-confirm"
-                            disabled={deletingProjectId === project.id}
-                            onClick={() => deleteDraft(project)}
-                          >
-                            {deletingProjectId === project.id ? "Удаляем…" : "Да, удалить черновик"}
-                          </button>
-                          <button type="button" className="link" disabled={deletingProjectId === project.id} onClick={() => setConfirmDeleteId(null)}>Отмена</button>
-                        </>
-                      ) : (
-                        <button type="button" className="draft-delete-button" onClick={() => setConfirmDeleteId(project.id)}>
-                          Удалить черновик
+                  <div className="draft-project-actions">
+                    {confirmDeleteId === project.id ? (
+                      <>
+                        <span>Будут безвозвратно удалены проект, роли, заявки, команда, чат, задачи и избранное.</span>
+                        <button
+                          type="button"
+                          className="draft-delete-confirm"
+                          disabled={deletingProjectId === project.id}
+                          onClick={() => deleteProject(project)}
+                        >
+                          {deletingProjectId === project.id ? "Удаляем…" : "Да, удалить проект"}
                         </button>
-                      )}
-                    </div>
-                  )}
+                        <button type="button" className="link" disabled={deletingProjectId === project.id} onClick={() => setConfirmDeleteId(null)}>Отмена</button>
+                      </>
+                    ) : (
+                      <button type="button" className="draft-delete-button" onClick={() => setConfirmDeleteId(project.id)}>
+                        Удалить проект
+                      </button>
+                    )}
+                  </div>
                   {project.confirmation_required && (
                     <button className="confirm-project-action" onClick={async (event) => {
                       event.stopPropagation();

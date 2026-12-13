@@ -403,17 +403,9 @@ def delete_project(
     user: User = Depends(require_role("founder")),
     session: Session = Depends(get_session),
 ):
-    """Delete an unpublished draft owned by the current founder."""
+    """Delete a project owned by the current founder, including its related project data."""
     project = _project(session, project_id)
     require_owner(project.owner_id, user)
-    if project.status != "draft":
-        raise RuleError(
-            "RULE_INVALID_STATUS_TRANSITION",
-            message=(
-                "Удалить можно только неопубликованный черновик. "
-                "Для опубликованного проекта используйте приостановку набора."
-            ),
-        )
     try:
         session.delete(project)
         session.commit()

@@ -31,10 +31,16 @@ def list_projects(
     now=Depends(utc_now),
 ) -> list[ProjectOut]:
     """Return only projects that are published, open and inside the freshness window."""
+    has_open_role = (
+        select(ProjectRole.id)
+        .where(ProjectRole.project_id == Project.id, ProjectRole.status == "open")
+        .exists()
+    )
     statement = select(Project).where(
         Project.status == "active",
         Project.recruitment_status == "open",
         Project.last_activity_confirmation.is_not(None),
+        has_open_role,
     )
     if query and query.strip():
         pattern = f"%{_pattern(query.strip())}%"
@@ -77,6 +83,11 @@ def get_catalog_project(
     now=Depends(utc_now),
 ) -> ProjectOut:
     project = _project(session, project_id)
-    if not _is_visible(project, now):
+    has_open_role = session.scalar(
+        select(ProjectRole.id)
+        .where(ProjectRole.project_id == project.id, ProjectRole.status == "open")
+        .limit(1)
+    )
+    if not _is_visible(project, now) or has_open_role is None:
         raise NotFoundError()
     return _project_out(session, project, now)

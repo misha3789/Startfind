@@ -4,6 +4,12 @@ import ErrorMessage from "../components/ErrorMessage.jsx";
 import Icon from "../components/Icon.jsx";
 import { clearDraft, readDraft, writeDraft } from "../drafts.js";
 
+function normalizeIntegerInput(value) {
+  if (value === "" || value === null || value === undefined) return "";
+  const number = Number(value);
+  return Number.isFinite(number) ? String(number) : "";
+}
+
 const STATUS = {
   sent: "Отклик отправлен",
   viewed: "Основатель просмотрел отклик",
@@ -15,7 +21,7 @@ export default function ApplicationForm({ role, userId, onApplied }) {
   const draftKey = `application:${userId}:${role.id}`;
   const draft = readDraft(draftKey, null);
   const [motivation, setMotivation] = useState(draft?.motivation ?? "");
-  const [hours, setHours] = useState(draft?.hours ?? role.hours_per_week);
+  const [hours, setHours] = useState(() => normalizeIntegerInput(draft?.hours ?? role.hours_per_week));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [existing, setExisting] = useState(null);
@@ -42,8 +48,9 @@ export default function ApplicationForm({ role, userId, onApplied }) {
   }
 
   function updateHours(value) {
-    setHours(value);
-    writeDraft(draftKey, { motivation, hours: value });
+    const normalized = normalizeIntegerInput(value);
+    setHours(normalized);
+    writeDraft(draftKey, { motivation, hours: normalized });
   }
 
   async function submit(event) {
@@ -86,7 +93,7 @@ export default function ApplicationForm({ role, userId, onApplied }) {
       </label>
       <label className="field">
         <span>Сколько часов в неделю вы подтверждаете?</span>
-        <input type="number" min="0" max="40" step="1" required value={hours} onChange={(event) => updateHours(event.target.value)} />
+        <input type="number" min="0" max="40" step="1" required value={hours ?? ""} onChange={(event) => updateHours(event.target.value)} />
       </label>
       <ErrorMessage error={error} />
       <button className="primary-button" disabled={saving || !motivation.trim() || Number(hours) < 0 || Number(hours) > 40}>

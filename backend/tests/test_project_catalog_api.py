@@ -75,3 +75,21 @@ def test_catalog_hides_projects_after_visibility_window(client, login, session, 
     hidden = client.get("/catalog/projects", headers=visitor)
     assert project["id"] not in [item["id"] for item in hidden.json()]
     assert client.get(f"/catalog/projects/{project['id']}", headers=visitor).status_code == 404
+
+
+def test_catalog_hides_project_when_all_roles_are_closed(client, login, session):
+    owner, project, _ = _published_project(client, login, session, tg_id=81007)
+    visitor = login(tg_id=81008, name="Посетитель")
+    role_id = project["roles"][0]["id"]
+
+    closed = client.patch(
+        f"/projects/{project['id']}/roles/{role_id}/status",
+        json={"status": "closed"},
+        headers=owner,
+    )
+    assert closed.status_code == 200, closed.text
+
+    response = client.get("/catalog/projects", headers=visitor)
+    assert response.status_code == 200
+    assert project["id"] not in [item["id"] for item in response.json()]
+    assert client.get(f"/catalog/projects/{project['id']}", headers=visitor).status_code == 404

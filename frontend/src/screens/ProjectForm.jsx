@@ -140,11 +140,11 @@ export default function ProjectForm({ userId, initialProject = null, onCreated, 
               </label>
               <label className="field">
                 <span>Часов в неделю</span>
-                <input type="number" min="1" max="40" step="1" required value={role.hours_per_week} onChange={(e) => updateRole(index, "hours_per_week", Number(e.target.value))} />
+                <input type="number" min="1" max="40" step="1" required value={role.hours_per_week ?? ""} onChange={(e) => updateRole(index, "hours_per_week", e.target.value === "" ? "" : Number(e.target.value))} />
               </label>
               <label className="field">
                 <span>Количество мест</span>
-                <input type="number" min="1" max="100" step="1" required value={role.places} onChange={(e) => updateRole(index, "places", Number(e.target.value))} />
+                <input type="number" min="1" max="100" step="1" required value={role.places ?? ""} onChange={(e) => updateRole(index, "places", e.target.value === "" ? "" : Number(e.target.value))} />
               </label>
               <SkillPicker direction="" onDirectionChange={() => {}} value={role.skills} onChange={(skills) => updateRole(index, "skills", skills)} levelField="required_level" showDirection={false} />
               {roles.length > 1 && <button type="button" className="link danger-link" onClick={() => setRoles((items) => items.filter((_, i) => i !== index))} disabled={busy}>Удалить роль</button>}
@@ -153,7 +153,16 @@ export default function ProjectForm({ userId, initialProject = null, onCreated, 
           <button type="button" className="link" onClick={() => setRoles((items) => [...items, blankRole()])} disabled={busy}>+ Добавить роль</button>
           <p className="muted helper">Изменения сохраняются автоматически, даже если вы переключитесь на другую вкладку.</p>
           <ErrorMessage error={error} />
-          <button className="primary-button" disabled={busy || roles.some((role) => !role.title.trim() || role.skills.length === 0)}>
+          <button className="primary-button" disabled={busy || roles.some((role) =>
+            !role.title.trim() ||
+            role.skills.length === 0 ||
+            !Number.isInteger(Number(role.hours_per_week)) ||
+            Number(role.hours_per_week) < 1 ||
+            Number(role.hours_per_week) > 40 ||
+            !Number.isInteger(Number(role.places)) ||
+            Number(role.places) < 1 ||
+            Number(role.places) > 100
+          )}>
             {busy ? "Сохраняем…" : initialProject?.status === "draft" ? "Сохранить и опубликовать" : initialProject ? "Сохранить изменения" : "Сохранить роли и опубликовать"}
           </button>
           <button type="button" className="secondary-button" onClick={returnToDescription} disabled={busy}>← Назад к описанию</button>

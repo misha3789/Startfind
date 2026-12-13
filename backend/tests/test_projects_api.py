@@ -7,7 +7,10 @@ from app.api.projects import utc_now
 from app.models import (
     Application,
     Favorite,
+    Notification,
     Project,
+    ProjectMessage,
+    ProjectTask,
     ProjectRole,
     RoleSkill,
     Skill,
@@ -439,37 +442,73 @@ def test_freshness_days_13_14_15_and_confirm_reset(client, login, session, app):
 
 
 
-def test_owner_can_delete_draft_and_database_cascades_related_rows(client, login, session):
+def test_owner_can_delete_published_project_and_database_cascades_related_rows(client, login, session):
     skills = add_skills(session)
     owner = founder(client, login, 1001)
     project = create(client, owner, complete_project(skills))
     owner_user = session.scalar(select(User).where(User.telegram_id == 1001))
-    session.add(Favorite(user_id=owner_user.id, target_type="project", project_id=project["id"]))
+    specialist_user = User(telegram_id=3003, name="Specialist", status="active")
+    session.add(specialist_user)
+    session.flush()
+    profile = SpecialistProfile(user_id=specialist_user.id, direction="Разработка", hours_per_week=8)
+    session.add(profile)
+    session.flush()
+
+    role_id = project["roles"][0]["id"]
+    application = Application(specialist_profile_id=profile.id, project_role_id=role_id)
+    member = TeamMember(
+        project_id=project["id"],
+        project_role_id=role_id,
+        specialist_profile_id=profile.id,
+    )
+    session.add_all([application, member])
+    session.flush()
+    session.add_all([
+        Favorite(user_id=owner_user.id, target_type="project", project_id=project["id"]),
+        ProjectMessage(project_id=project["id"], sender_id=owner_user.id, body="Сообщение команды"),
+        ProjectTask(
+            project_id=project["id"],
+            created_by=owner_user.id,
+            assigned_member_id=member.id,
+            title="Задача команды",
+        ),
+        Notification(
+            user_id=specialist_user.id,
+            project_id=project["id"],
+            application_id=application.id,
+            type="application_received",
+            message="Новая заявка",
+        ),
+    ])
     session.commit()
+    publish(client, owner, project["id"])
 
     response = client.delete(f"/projects/{project['id']}", headers=owner)
 
     assert response.status_code == 204
     session.expire_all()
     assert session.get(Project, project["id"]) is None
-    assert session.scalar(select(func.count()).select_from(ProjectRole)) == 0
-    assert session.scalar(select(func.count()).select_from(RoleSkill)) == 0
-    assert session.scalar(select(func.count()).select_from(Favorite)) == 0
+    for model in (ProjectRole, RoleSkill, Application, TeamMember, Favorite, ProjectMessage, ProjectTask):
+        assert session.scalar(select(func.count()).select_from(model)) == 0
+    notification = session.scalar(select(Notification))
+    assert notification is not None
+    assert notification.project_id is None
+    assert notification.application_id is None
 
 
-def test_only_owner_can_delete_drafts_and_published_projects_are_protected(client, login, session):
+def test_only_project_owner_can_delete_drafts_or_published_projects(client, login, session):
     skills = add_skills(session)
     owner = founder(client, login, 1001)
     stranger = founder(client, login, 2002)
     project = create(client, owner, complete_project(skills))
+    publish(client, owner, project["id"])
 
     forbidden = client.delete(f"/projects/{project['id']}", headers=stranger)
     assert forbidden.status_code == 403
     assert forbidden.json()["code"] == "ACCESS_NOT_OWNER"
     assert session.get(Project, project["id"]) is not None
 
-    publish(client, owner, project["id"])
-    rejected = client.delete(f"/projects/{project['id']}", headers=owner)
-    assert rejected.status_code == 409
-    assert rejected.json()["code"] == "RULE_INVALID_STATUS_TRANSITION"
-    assert session.get(Project, project["id"]) is not None
+    deleted = client.delete(f"/projects/{project['id']}", headers=owner)
+    assert deleted.status_code == 204
+    session.expire_all()
+    assert session.get(Project, project["id"]) is None

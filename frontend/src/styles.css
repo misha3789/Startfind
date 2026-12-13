@@ -395,7 +395,15 @@ small { line-height: 1.4; }
   background: transparent;
 }
 .catalog-card-open:hover, .project-card-open:hover, .specialist-card:hover { background: var(--soft); }
-.catalog-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.catalog-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-right: 46px;
+}
+.catalog-card-top > .eyebrow { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.catalog-card-top > .status-chip { flex: 0 0 auto; }
 .catalog-card-open h2 { margin: 1px 0 0; font-size: 18px; }
 .catalog-description { display: -webkit-box; overflow: hidden; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .catalog-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; }
@@ -1275,4 +1283,29 @@ small { line-height: 1.4; }
 .draft-delete-confirm:disabled { opacity: .6; cursor: wait; }
 @media (max-width: 560px) {
   .resume-draft-actions { justify-content: flex-start; }
+}
+
+
+/* Destructive action for owned projects */
+.project-delete-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.project-delete-controls p {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.project-delete-controls button { flex: 0 0 auto; }
+@media (max-width: 560px) {
+  .project-delete-controls { align-items: flex-start; }
+  .project-delete-controls .draft-delete-confirm,
+  .project-delete-controls .draft-delete-button { width: 100%; }
 }

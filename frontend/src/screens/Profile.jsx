@@ -7,10 +7,19 @@ import { clearDraft, readDraft, writeDraft } from "../drafts.js";
 
 const emptyProfile = { direction: "", skills: [], hours_per_week: 0, portfolio: "" };
 
+function normalizeIntegerInput(value) {
+  if (value === "" || value === null || value === undefined) return "";
+  const number = Number(value);
+  return Number.isFinite(number) ? String(number) : "";
+}
+
 export default function Profile({ activeRole, userId, user, onNavigate }) {
   const draftKey = `profile:${userId ?? "local"}`;
   const savedDraft = readDraft(draftKey, null);
-  const [form, setForm] = useState(savedDraft ?? emptyProfile);
+  const [form, setForm] = useState(() => ({
+    ...(savedDraft ?? emptyProfile),
+    hours_per_week: normalizeIntegerInput((savedDraft ?? emptyProfile).hours_per_week),
+  }));
   const [dirty, setDirty] = useState(Boolean(savedDraft));
   const dirtyRef = useRef(Boolean(savedDraft));
   const [loading, setLoading] = useState(true);
@@ -181,7 +190,7 @@ export default function Profile({ activeRole, userId, user, onNavigate }) {
           <div className="profile-form-section-title"><span className="profile-step-number">02</span><div><strong>Доступность</strong><small>Сколько времени вы готовы уделять проектам?</small></div></div>
           <label className="field">
             <span>Часов в неделю</span>
-            <input type="number" min="0" max="40" step="1" value={form.hours_per_week} onChange={(e) => update("hours_per_week", e.target.value)} required />
+            <input type="number" min="0" max="40" step="1" value={form.hours_per_week ?? ""} onChange={(e) => update("hours_per_week", normalizeIntegerInput(e.target.value))} required />
           </label>
         </section>
         <section className="profile-form-section">

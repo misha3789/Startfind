@@ -7,6 +7,7 @@ const TITLES = {
   application_accepted: "Вас приняли в команду",
   application_rejected: "Решение по заявке",
   project_message: "Новое сообщение",
+  task_assigned: "Новая задача",
 };
 
 function formatTime(value) {
@@ -22,7 +23,7 @@ function destinationFor(type, role) {
   if (role === "founder") {
     return type === "application_received" ? "inbox" : "projects";
   }
-  return type === "project_message" ? "teams" : "applications";
+  return type === "project_message" || type === "task_assigned" ? "teams" : "applications";
 }
 
 export default function NotificationBell({ userRole, onNavigate }) {
@@ -112,7 +113,7 @@ export default function NotificationBell({ userRole, onNavigate }) {
                 className={item.read_at ? "notification-item" : "notification-item unread"}
                 onClick={() => openNotification(item)}
               >
-                <span className={`notification-item-icon notice-${item.type}`}><Icon name={item.type === "project_message" ? "inbox" : item.type === "application_accepted" ? "check" : item.type === "application_received" ? "users" : "clock"} size={16} /></span>
+                <span className={`notification-item-icon notice-${item.type}`}><Icon name={item.type === "project_message" ? "inbox" : item.type === "task_assigned" ? "check-square" : item.type === "application_accepted" ? "check" : item.type === "application_received" ? "users" : "clock"} size={16} /></span>
                 <span className="notification-item-copy">
                   <strong>{TITLES[item.type] || "Обновление Startfind"}</strong>
                   <span>{item.message}</span>

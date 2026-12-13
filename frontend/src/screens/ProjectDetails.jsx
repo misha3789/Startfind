@@ -23,10 +23,13 @@ export default function ProjectDetails({
   onBack,
   onChanged,
   onEdit,
+  onDeleted,
 }) {
   const [project, setProject] = useState(initialProject);
   const [team, setTeam] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busyRole, setBusyRole] = useState(null);
   const [removingMember, setRemovingMember] = useState(null);
   const [busyMember, setBusyMember] = useState(null);
@@ -51,6 +54,19 @@ export default function ProjectDetails({
   useEffect(() => {
     loadTeam();
   }, [loadTeam]);
+
+  async function deleteOwnedProject() {
+    setDeletingProject(true);
+    setError(null);
+    try {
+      await api.deleteProject(project.id);
+      onDeleted?.();
+    } catch (e) {
+      setError(e.body ?? { code: "SYS_INTERNAL" });
+    } finally {
+      setDeletingProject(false);
+    }
+  }
 
   async function confirm() {
     setBusy(true);
@@ -139,6 +155,21 @@ export default function ProjectDetails({
           <span><Icon name="users" size={15} /> {team.length} участников</span>
           <span><Icon name="clock" size={15} /> Обновлено {formatDate(project.last_activity_confirmation)}</span>
         </div>
+        {canManage && (
+          <div className="project-delete-controls">
+            {confirmDelete ? (
+              <>
+                <p>Удаление безвозвратно удалит проект, роли, заявки, участников команды, сообщения, задачи и записи в избранном.</p>
+                <button type="button" className="draft-delete-confirm" disabled={deletingProject} onClick={deleteOwnedProject}>
+                  {deletingProject ? "Удаляем…" : "Да, удалить проект"}
+                </button>
+                <button type="button" className="link" disabled={deletingProject} onClick={() => setConfirmDelete(false)}>Отмена</button>
+              </>
+            ) : (
+              <button type="button" className="draft-delete-button" onClick={() => setConfirmDelete(true)}>Удалить проект</button>
+            )}
+          </div>
+        )}
         {canManage && project.status === "active" && (
           <div className="recruitment-controls">
             <div><strong>{project.recruitment_status === "open" ? "Набор открыт" : "Набор приостановлен"}</strong><small>{project.recruitment_status === "open" ? "Специалисты видят проект и могут отправлять заявки." : "Проект скрыт из каталога, но все данные сохранены."}</small></div>
