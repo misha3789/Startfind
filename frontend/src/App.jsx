@@ -15,6 +15,7 @@ import MyTeams from "./screens/MyTeams.jsx";
 import Favorites from "./screens/Favorites.jsx";
 import Recommendations from "./screens/Recommendations.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
+import { trackScreen } from "./analytics.js";
 
 const FOUNDER_TABS = [
   { id: "home", label: "Обзор", icon: "home" },
@@ -40,6 +41,19 @@ function Shell() {
   const [tab, setTab] = useState("home");
   const [addingRole, setAddingRole] = useState(false);
   const tabs = activeRole === "founder" ? FOUNDER_TABS : SPECIALIST_TABS;
+
+  useEffect(() => {
+    if (status === "loading" || status === "error") return;
+    if (!user?.roles?.length) {
+      trackScreen("role_select", "none");
+      return;
+    }
+    if (addingRole) {
+      trackScreen("add_role", activeRole || "none");
+      return;
+    }
+    if (activeRole) trackScreen(tab, activeRole);
+  }, [status, user?.roles?.length, addingRole, activeRole, tab]);
 
   useEffect(() => {
     setTab("home");

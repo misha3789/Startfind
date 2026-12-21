@@ -81,6 +81,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Frontend analytics tests
+        working-directory: frontend
+        run: npm run test:analytics
+
       - name: Build frontend
         working-directory: frontend
         run: npm run build
