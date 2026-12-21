@@ -1,4 +1,5 @@
 import { getInitData } from "./telegram.js";
+import { trackGoal } from "./analytics.js";
 
 export class ApiError extends Error {
   constructor(body, status) {
@@ -26,7 +27,23 @@ async function request(method, path, json) {
     // Empty or non-JSON response.
   }
   if (!res.ok) throw new ApiError(data?.code ? data : { code: "SYS_INTERNAL" }, res.status);
+  trackSuccessfulMutation(method, path, json);
   return data;
+}
+
+function trackSuccessfulMutation(method, path, body) {
+  const route = path.split("?")[0];
+
+  if (method === "POST" && route === "/auth/telegram") trackGoal("session_started");
+  if (method === "PUT" && route === "/me/profile") trackGoal("profile_saved");
+  if (method === "POST" && route === "/projects") trackGoal("project_created");
+  if (method === "POST" && /^\/projects\/\d+\/publish$/.test(route)) trackGoal("project_published");
+  if (method === "POST" && /^\/roles\/\d+\/applications$/.test(route)) trackGoal("application_sent");
+  if (method === "PATCH" && /^\/applications\/\d+$/.test(route) && body?.status === "accepted") {
+    trackGoal("application_accepted");
+    trackGoal("team_member_joined");
+  }
+  if (method === "POST" && /^\/projects\/\d+\/tasks$/.test(route)) trackGoal("project_task_created");
 }
 
 function queryString(params = {}) {

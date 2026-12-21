@@ -48,6 +48,7 @@ pytest
 
 ## Документация
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — ветки, коммиты, pull request, Definition of Done;
+- [`docs/quality-engineering-4kt.md`](docs/quality-engineering-4kt.md) — CI/CD, замеры TTM, ИИ-ассистент и продуктовая аналитика;
 - [`docs/TEAM.md`](docs/TEAM.md) — команда и области ответственности;
 - [`docs/TASKS.md`](docs/TASKS.md) — задачи по ролям и дням плана;
 - [`docs/ai-usage.md`](docs/ai-usage.md) — использование ИИ.
