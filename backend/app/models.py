@@ -15,7 +15,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -125,6 +125,11 @@ class Project(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
+    roles: Mapped[list["ProjectRole"]] = relationship(
+        order_by="ProjectRole.id",
+        lazy="raise",
+        viewonly=True,
+    )
 
 
 class ProjectRole(Base):
@@ -154,6 +159,11 @@ class ProjectRole(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
+    role_skills: Mapped[list["RoleSkill"]] = relationship(
+        order_by="RoleSkill.skill_id",
+        lazy="raise",
+        viewonly=True,
+    )
 
 
 class RoleSkill(Base):
@@ -167,6 +177,7 @@ class RoleSkill(Base):
     project_role_id: Mapped[int] = mapped_column(ForeignKey("project_roles.id", ondelete="CASCADE"), nullable=False)
     skill_id: Mapped[int] = mapped_column(ForeignKey("skills.id"), nullable=False)
     required_level: Mapped[str] = mapped_column(String(32), nullable=False, default="basic", server_default="basic")
+    skill: Mapped["Skill"] = relationship(lazy="raise", viewonly=True)
 
 
 ACTIVE_APPLICATION_STATUSES = ("sent", "viewed", "accepted", "postponed")

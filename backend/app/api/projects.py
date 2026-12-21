@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..access import current_user, get_session, require_owner, require_role
 from ..errors import NotFoundError, RuleError, SystemAppError, ValidationAppError
@@ -22,6 +22,11 @@ ProjectDescription = Annotated[
 RoleTasks = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 FRESH_FOR = timedelta(days=14)
 VISIBLE_FOR = timedelta(days=15)
+PROJECT_GRAPH_OPTIONS = (
+    selectinload(Project.roles)
+    .selectinload(ProjectRole.role_skills)
+    .joinedload(RoleSkill.skill),
+)
 
 
 def utc_now() -> datetime:
@@ -101,6 +106,18 @@ class ProjectOut(BaseModel):
 
 def _project(session: Session, project_id: int) -> Project:
     project = session.get(Project, project_id)
+    if project is None:
+        raise NotFoundError()
+    return project
+
+
+def _project_with_details(session: Session, project_id: int) -> Project:
+    project = session.scalar(
+        select(Project)
+        .where(Project.id == project_id)
+        .options(*PROJECT_GRAPH_OPTIONS)
+        .execution_options(populate_existing=True)
+    )
     if project is None:
         raise NotFoundError()
     return project
@@ -232,22 +249,10 @@ def _replace_roles(
         session.delete(role)
 
 
-def _project_out(session: Session, project: Project, now: datetime) -> ProjectOut:
-    roles = list(
-        session.scalars(
-            select(ProjectRole).where(ProjectRole.project_id == project.id).order_by(ProjectRole.id)
-        )
-    )
+def _project_out(project: Project, now: datetime) -> ProjectOut:
+    """Serialize an eagerly loaded project graph without issuing SQL per role."""
     role_outputs = []
-    for role in roles:
-        skills = list(
-            session.execute(
-                select(RoleSkill, Skill.name)
-                .join(Skill, RoleSkill.skill_id == Skill.id)
-                .where(RoleSkill.project_role_id == role.id)
-                .order_by(RoleSkill.skill_id)
-            )
-        )
+    for role in project.roles:
         role_outputs.append(
             ProjectRoleOut(
                 id=role.id,
@@ -257,8 +262,12 @@ def _project_out(session: Session, project: Project, now: datetime) -> ProjectOu
                 places=role.places,
                 status=role.status,
                 skills=[
-                    RoleSkillOut(skill_id=item.skill_id, required_level=item.required_level, name=name)
-                    for item, name in skills
+                    RoleSkillOut(
+                        skill_id=item.skill_id,
+                        required_level=item.required_level,
+                        name=item.skill.name,
+                    )
+                    for item in role.role_skills
                 ],
             )
         )
@@ -310,7 +319,7 @@ def create_project(
     except SQLAlchemyError:
         session.rollback()
         raise SystemAppError("SYS_TRANSACTION_FAILED") from None
-    return _project_out(session, project, now)
+    return _project_out(_project_with_details(session, project.id), now)
 
 
 @router.patch("/projects/{project_id}", response_model=ProjectOut)
@@ -338,7 +347,7 @@ def update_project(
     except SQLAlchemyError:
         session.rollback()
         raise SystemAppError("SYS_TRANSACTION_FAILED") from None
-    return _project_out(session, project, now)
+    return _project_out(_project_with_details(session, project.id), now)
 
 
 def _ensure_publishable(session: Session, project: Project) -> None:
@@ -371,7 +380,7 @@ def publish_project(
         _save(session)
     elif project.status != "active" or project.recruitment_status != "open":
         raise RuleError("RULE_PROJECT_NOT_ACTIVE")
-    return _project_out(session, project, now)
+    return _project_out(_project_with_details(session, project.id), now)
 
 
 @router.get("/projects/{project_id}", response_model=ProjectOut)
@@ -384,7 +393,7 @@ def get_project(
     project = _project(session, project_id)
     if project.owner_id != user.id and not _is_visible(project, now):
         raise NotFoundError()
-    return _project_out(session, project, now)
+    return _project_out(_project_with_details(session, project.id), now)
 
 
 @router.get("/me/projects", response_model=list[ProjectOut])
@@ -393,8 +402,13 @@ def get_my_projects(
     session: Session = Depends(get_session),
     now: datetime = Depends(utc_now),
 ) -> list[ProjectOut]:
-    projects = session.scalars(select(Project).where(Project.owner_id == user.id).order_by(Project.id.desc()))
-    return [_project_out(session, project, now) for project in projects]
+    projects = session.scalars(
+        select(Project)
+        .where(Project.owner_id == user.id)
+        .options(*PROJECT_GRAPH_OPTIONS)
+        .order_by(Project.id.desc())
+    )
+    return [_project_out(project, now) for project in projects]
 
 
 @router.delete("/projects/{project_id}", status_code=204)
@@ -428,4 +442,4 @@ def confirm_project(
         raise RuleError("RULE_PROJECT_NOT_ACTIVE")
     project.last_activity_confirmation = now
     _save(session)
-    return _project_out(session, project, now)
+    return _project_out(_project_with_details(session, project.id), now)

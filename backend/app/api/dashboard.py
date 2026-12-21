@@ -19,7 +19,7 @@ from ..models import (
     User,
 )
 from .applications import _application_out
-from .projects import ProjectOut, _is_visible, _project_out, utc_now
+from .projects import PROJECT_GRAPH_OPTIONS, ProjectOut, _is_visible, _project_out, utc_now
 from .team import _team_out
 
 router = APIRouter(tags=["dashboard"])
@@ -80,7 +80,12 @@ def get_dashboard(
             .join(Project, Project.id == TeamMember.project_id)
             .where(Project.owner_id == user.id, TeamMember.status == "active")
         ) or 0
-        projects = session.scalars(base_projects.order_by(Project.updated_at.desc(), Project.id.desc()).limit(3)).all()
+        projects = session.scalars(
+            base_projects
+            .options(*PROJECT_GRAPH_OPTIONS)
+            .order_by(Project.updated_at.desc(), Project.id.desc())
+            .limit(3)
+        ).all()
 
         app_rows = session.execute(
             select(Application, ProjectRole, Project, SpecialistProfile, User)
@@ -106,7 +111,7 @@ def get_dashboard(
                 "pending_applications": pending_applications,
                 "team_members": team_count,
             },
-            recent_projects=[_project_out(session, project, now) for project in projects],
+            recent_projects=[_project_out(project, now) for project in projects],
             recent_applications=recent,
         )
 
@@ -155,6 +160,7 @@ def get_dashboard(
     suggested = session.scalars(
         select(Project)
         .where(Project.status == "active", Project.recruitment_status == "open")
+        .options(*PROJECT_GRAPH_OPTIONS)
         .order_by(Project.last_activity_confirmation.desc(), Project.id.desc())
         .limit(30)
     ).all()
@@ -186,7 +192,7 @@ def get_dashboard(
             "applications_accepted": int(applications_accepted or 0),
             "team_members": len(teams),
         },
-        recommended_projects=[_project_out(session, item, now) for item in suggested],
+        recommended_projects=[_project_out(item, now) for item in suggested],
         recent_applications=recent,
         my_teams=teams,
     )
