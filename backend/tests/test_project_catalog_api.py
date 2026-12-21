@@ -2,7 +2,9 @@
 from datetime import UTC, datetime, timedelta
 
 from app.api.projects import utc_now
-from app.models import Skill
+from sqlalchemy import event
+
+from app.models import ProjectRole, RoleSkill, Skill
 
 
 def _published_project(client, login, session, tg_id=81001, title="Startfind Demo", topic="EdTech"):
@@ -93,3 +95,51 @@ def test_catalog_hides_project_when_all_roles_are_closed(client, login, session)
     assert response.status_code == 200
     assert project["id"] not in [item["id"] for item in response.json()]
     assert client.get(f"/catalog/projects/{project['id']}", headers=visitor).status_code == 404
+
+
+def test_catalog_eager_loads_project_graph_in_constant_queries(client, login, session):
+    """Three projects with two roles used 11 SELECTs before eager loading; now they use four."""
+    for offset in range(3):
+        _, project, skill = _published_project(
+            client,
+            login,
+            session,
+            tg_id=82001 + offset,
+            title=f"Eager project {offset}",
+        )
+        second_role = ProjectRole(
+            project_id=project["id"],
+            title="Дополнительная роль",
+            hours_per_week=5,
+            places=1,
+        )
+        session.add(second_role)
+        session.flush()
+        session.add(
+            RoleSkill(
+                project_role_id=second_role.id,
+                skill_id=skill.id,
+                required_level="basic",
+            )
+        )
+        session.commit()
+
+    visitor = login(tg_id=82999, name="Проверка запросов")
+    select_count = 0
+
+    def count_selects(_connection, _cursor, statement, _parameters, _context, _executemany):
+        nonlocal select_count
+        if statement.lstrip().upper().startswith("SELECT"):
+            select_count += 1
+
+    app_engine = client.app.state.engine
+    event.listen(app_engine, "before_cursor_execute", count_selects)
+    try:
+        response = client.get("/catalog/projects", headers=visitor)
+    finally:
+        event.remove(app_engine, "before_cursor_execute", count_selects)
+
+    assert response.status_code == 200
+    assert len(response.json()) == 3
+    assert all(len(project["roles"]) == 2 for project in response.json())
+    assert select_count == 4

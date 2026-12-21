@@ -8,7 +8,15 @@ from sqlalchemy.orm import Session
 from ..access import current_user, get_session
 from ..errors import NotFoundError
 from ..models import Project, ProjectRole, RoleSkill
-from .projects import ProjectOut, _is_visible, _project, _project_out, utc_now
+from .projects import (
+    PROJECT_GRAPH_OPTIONS,
+    ProjectOut,
+    _is_visible,
+    _project,
+    _project_out,
+    _project_with_details,
+    utc_now,
+)
 
 router = APIRouter(prefix="/catalog/projects", tags=["project-catalog"])
 
@@ -69,10 +77,12 @@ def list_projects(
         if sort == "title"
         else (Project.last_activity_confirmation.desc(), Project.id.desc())
     )
-    candidates = session.scalars(statement.order_by(*ordering)).all()
+    candidates = session.scalars(
+        statement.options(*PROJECT_GRAPH_OPTIONS).order_by(*ordering)
+    ).all()
     visible = [project for project in candidates if _is_visible(project, now)]
     start = (page - 1) * limit
-    return [_project_out(session, project, now) for project in visible[start : start + limit]]
+    return [_project_out(project, now) for project in visible[start : start + limit]]
 
 
 @router.get("/{project_id}", response_model=ProjectOut)
@@ -90,4 +100,4 @@ def get_catalog_project(
     )
     if not _is_visible(project, now) or has_open_role is None:
         raise NotFoundError()
-    return _project_out(session, project, now)
+    return _project_out(_project_with_details(session, project.id), now)
